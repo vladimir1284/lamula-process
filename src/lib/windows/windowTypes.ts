@@ -45,6 +45,9 @@ export interface MapWindowPayload {
 	showSiteMarker: boolean;
 	showCutGuide: boolean;
 	showLatLonGrid: boolean;
+	/** VAD wind-barb column beside the site marker (see `viewer/vadBarbs.ts`). Needs a radial
+	 * velocity channel in the open volume; seeded from `AppSettings.showVadBarbs`. */
+	showVadBarbs: boolean;
 	/** Docked N-S/E-W vertical-section strips (height x distance, real data) around the map --
 	 * see `crossSection.ts`'s `eastWestLine`/`northSouthLine`, rendered via `CrossSectionPanel`. */
 	showCutPanels: boolean;

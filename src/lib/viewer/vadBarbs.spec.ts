@@ -1,0 +1,53 @@
+import { describe, it, expect } from 'vitest';
+import type { Channel } from '$lib/domain/types';
+import { makeScan } from '$lib/render/scanFixtures';
+import { computeVadProfile, binVadLevels } from '$lib/products/vadProfile';
+import { vadBarbEntries } from './vadBarbs';
+
+const DEG = Math.PI / 180;
+
+function velocityChannel(vx: number, vy: number): Channel {
+	return {
+		id: 0,
+		moment: 'V',
+		beamWidthDeg: 1,
+		scans: [0.5, 1.5, 2.5].map((elev) => {
+			const cosE = Math.cos(elev * DEG);
+			return makeScan({
+				numRays: 16,
+				numGates: 4,
+				gateLengthM: 1000,
+				angleDeg: elev,
+				fill: (r) => {
+					const az = r * (360 / 16) * DEG;
+					return vx * cosE * Math.sin(az) + vy * cosE * Math.cos(az);
+				}
+			});
+		})
+	};
+}
+
+describe('vadBarbEntries', () => {
+	const profile = computeVadProfile(velocityChannel(10, 5));
+
+	it('matches the VadProfileResult levels the panel table shows (same bin step)', () => {
+		const expected = binVadLevels(profile.levels, '1km');
+		const entries = vadBarbEntries(profile.levels, '1km');
+		expect(entries.length).toBe(expected.length);
+		expect(entries.length).toBeGreaterThan(0);
+		entries.forEach((e, i) => {
+			expect(e.heightM).toBe(expected[i].heightM);
+			expect(e.speedKts).toBe(expected[i].speedKts);
+			expect(e.directionDeg).toBe(expected[i].directionDeg);
+		});
+	});
+
+	it('is ordered bottom-up by height', () => {
+		const h = vadBarbEntries(profile.levels).map((e) => e.heightM);
+		expect(h).toEqual([...h].sort((a, b) => a - b));
+	});
+
+	it('yields nothing for an empty profile', () => {
+		expect(vadBarbEntries([])).toEqual([]);
+	});
+});

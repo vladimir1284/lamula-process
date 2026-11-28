@@ -117,6 +117,7 @@ export function defaultMapPayload(
 		showScale: boolean;
 		showSiteMarker: boolean;
 		showCutGuide: boolean;
+		showVadBarbs?: boolean;
 		zrA: number;
 		zrB: number;
 	}
@@ -143,6 +144,7 @@ export function defaultMapPayload(
 		showSiteMarker: appDefaults.showSiteMarker,
 		showCutGuide: appDefaults.showCutGuide,
 		showLatLonGrid: false,
+		showVadBarbs: appDefaults.showVadBarbs ?? false,
 		showCutPanels: false,
 		nsPositionKm: 0,
 		ewPositionKm: 0,

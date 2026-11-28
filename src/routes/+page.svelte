@@ -526,6 +526,7 @@
 					showScale: settings.showScale,
 					showSiteMarker: settings.showSiteMarker,
 					showCutGuide: settings.showCutGuide,
+					showVadBarbs: settings.showVadBarbs,
 					zrA: settings.zrA,
 					zrB: settings.zrB
 				})
@@ -1453,6 +1454,16 @@
 								updateSettings({ showCutGuide: (e.currentTarget as HTMLInputElement).checked })}
 						/>
 						{$_('settings.view.showCutGuide')}
+					</label>
+					<label class="flex items-center gap-2 font-mono text-label-mono text-on-surface-variant">
+						<input
+							type="checkbox"
+							checked={settings.showVadBarbs}
+							class="accent-primary-container"
+							onchange={(e) =>
+								updateSettings({ showVadBarbs: (e.currentTarget as HTMLInputElement).checked })}
+						/>
+						{$_('settings.view.showVadBarbs')}
 					</label>
 					<label class="flex items-center gap-2 font-mono text-label-mono text-on-surface-variant">
 						<input

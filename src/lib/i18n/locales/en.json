@@ -113,6 +113,7 @@
 			"imageSmoothing": "Image smoothing (RHI / cross-sections)",
 			"showSiteMarker": "Show site marker",
 			"showCutGuide": "Show cut guide",
+			"showVadBarbs": "Show VAD wind barbs",
 			"overlayLines": {
 				"heading": "Rings, radials & grid",
 				"description": "Color and width are shared by all three; spacing is per overlay.",
@@ -210,6 +211,8 @@
 		"radialsAbbr": "RAD",
 		"latLonGridTitle": "Lat/lon grid",
 		"latLonGridAbbr": "GRID",
+		"vadBarbsTitle": "VAD wind (barbs beside the site)",
+		"vadBarbsNoVelocity": "VAD wind: the volume has no radial velocity",
 		"cutPanelsTitle": "Docked N-S/E-W cuts (real data)",
 		"cutPanelsAbbr": "CUTS",
 		"cutMaxProjectionTitle": "Project maxima on the N-S/E-W cuts (collapses the entire perpendicular width by max, instead of showing the exact value over the movable cut line; hides the map's guide lines)",

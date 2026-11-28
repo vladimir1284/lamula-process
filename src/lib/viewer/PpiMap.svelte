@@ -34,6 +34,7 @@
 	import { siteMarkerFeature, siteMarkerStyle } from './siteMarker';
 	import { readoutAt, type Readout } from './readout';
 	import type { UnitSystem } from '$lib/units';
+	import { vadBarbFeatures, makeVadBarbStyle, type VadBarbEntry } from './vadBarbs';
 
 	interface Props {
 		scan: Scan;
@@ -120,6 +121,9 @@
 		/** Lat/lon grid spacing, degrees. Default 1/1. */
 		gridStepLatDeg?: number;
 		gridStepLonDeg?: number;
+		/** VAD wind column (one barb per height) stacked beside the site marker. `null`/omitted
+		 * hides it. See `vadBarbs.ts`. */
+		vadBarbs?: VadBarbEntry[] | null;
 	}
 
 	let {
@@ -157,7 +161,8 @@
 		ringsStepKm = 50,
 		radialsStepDeg = 30,
 		gridStepLatDeg = 1,
-		gridStepLonDeg = 1
+		gridStepLonDeg = 1,
+		vadBarbs = null
 	}: Props = $props();
 
 	const effectiveOverlayColor: OverlayBaseColor = $derived(
@@ -175,6 +180,7 @@
 	let siteLayer: VectorLayer<VectorSource> | undefined;
 	let drawLayer: VectorLayer<VectorSource> | undefined;
 	let guideLayer: VectorLayer<VectorSource> | undefined;
+	let vadLayer: VectorLayer<VectorSource> | undefined;
 	// Which axis-line the pointer is currently dragging, if any -- set in handleDownEvent, read by
 	// handleDragEvent/handleUpEvent. Not Svelte state: it's read-and-written only from inside the
 	// interaction's own handlers, never from a template or effect.
@@ -267,7 +273,7 @@
 
 	onMount(() => {
 		// Ordering via zIndex: base(0) → radar(10) → CARTO names(15) → grid(19) → rings(20) →
-		// radials(21) → site marker(22) → draw(23) → overlays(25).
+		// radials(21) → site marker(22) → draw(23) → guides/VAD barbs(24) → overlays(25).
 		baseLayer = new TileLayer({ zIndex: 0 });
 		labelsLayer = new TileLayer({ zIndex: 15 });
 		radarLayer = new ImageLayer<Static>({ zIndex: 10, opacity: dataOpacity });
@@ -306,6 +312,12 @@
 			style: guideLineStyle,
 			zIndex: 24
 		});
+		vadLayer = new VectorLayer({
+			source: new VectorSource(),
+			style: makeVadBarbStyle(effectiveOverlayColor, unitSystem),
+			zIndex: 24,
+			visible: false
+		});
 		for (const l of extraLayers) l.setZIndex(25);
 		map = new Map({
 			target: mapEl,
@@ -319,6 +331,7 @@
 				siteLayer,
 				drawLayer,
 				guideLayer,
+				vadLayer,
 				...extraLayers
 			],
 			view: new View({ center: siteXY(), zoom: 8 })
@@ -521,6 +534,25 @@
 	});
 	$effect(() => {
 		siteLayer?.setVisible(showSiteMarker);
+	});
+
+	// VAD wind column: rebuild the features when the entries or site change, restyle when the
+	// overlay color / unit system changes.
+	$effect(() => {
+		const entries = vadBarbs;
+		const _site = site;
+		if (!vadLayer) return;
+		const src = vadLayer.getSource()!;
+		src.clear();
+		if (entries && entries.length > 0) {
+			src.addFeatures(
+				vadBarbFeatures($state.snapshot(entries), siteCenter3857(_site.lon, _site.lat))
+			);
+		}
+		vadLayer.setVisible(!!entries && entries.length > 0);
+	});
+	$effect(() => {
+		vadLayer?.setStyle(makeVadBarbStyle(effectiveOverlayColor, unitSystem));
 	});
 	$effect(() => {
 		drawLayer?.setVisible(showCutGuide);

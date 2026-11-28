@@ -5,6 +5,7 @@
 		binVadLevels
 	} from '$lib/products/vadProfile';
 	import { _ } from '$lib/i18n';
+	import { drawBarb } from './windBarbs';
 
 	interface Props {
 		profile: VadProfileResult;
@@ -21,83 +22,6 @@
 	let hodoCanvas: HTMLCanvasElement | undefined = $state();
 
 	const binnedLevels = $derived(binVadLevels(profile.levels, heightStep));
-
-	const DEG = Math.PI / 180;
-
-	// Draw meteorological wind barb on canvas
-	function drawWindBarb(
-		ctx: CanvasRenderingContext2D,
-		x: number,
-		y: number,
-		spdKts: number,
-		dirDeg: number,
-		scale = 1.0
-	) {
-		ctx.save();
-		ctx.translate(x, y);
-		const rotRad = dirDeg * DEG;
-		ctx.rotate(rotRad);
-
-		if (spdKts <= 2.5) {
-			ctx.beginPath();
-			ctx.arc(0, 0, 4 * scale, 0, Math.PI * 2);
-			ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
-			ctx.lineWidth = 1.5 * scale;
-			ctx.stroke();
-			ctx.restore();
-			return;
-		}
-
-		const staffLen = 30 * scale;
-		ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
-		ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-		ctx.lineWidth = 1.5 * scale;
-
-		ctx.beginPath();
-		ctx.moveTo(0, 0);
-		ctx.lineTo(0, -staffLen);
-		ctx.stroke();
-
-		let rem = Math.round(spdKts / 5) * 5;
-		const numFlags = Math.floor(rem / 50);
-		rem %= 50;
-		const numBarbs = Math.floor(rem / 10);
-		rem %= 10;
-		const numHalfBarbs = Math.floor(rem / 5);
-
-		let pos = -staffLen;
-		const barbLen = 9 * scale;
-		const barbGap = 4 * scale;
-
-		for (let i = 0; i < numFlags; i++) {
-			ctx.beginPath();
-			ctx.moveTo(0, pos);
-			ctx.lineTo(barbLen, pos + 2 * scale);
-			ctx.lineTo(0, pos + 6 * scale);
-			ctx.closePath();
-			ctx.fill();
-			pos += 7 * scale;
-		}
-
-		for (let i = 0; i < numBarbs; i++) {
-			ctx.beginPath();
-			ctx.moveTo(0, pos);
-			ctx.lineTo(barbLen, pos - 3 * scale);
-			ctx.stroke();
-			pos += barbGap;
-		}
-
-		for (let i = 0; i < numHalfBarbs; i++) {
-			if (pos === -staffLen) pos += barbGap;
-			ctx.beginPath();
-			ctx.moveTo(0, pos);
-			ctx.lineTo(barbLen * 0.5, pos - 1.5 * scale);
-			ctx.stroke();
-			pos += barbGap;
-		}
-
-		ctx.restore();
-	}
 
 	// Render Wind Barbs Canvas
 	$effect(() => {
@@ -187,7 +111,7 @@
 
 			// Draw wind barb at a fixed right-hand column offset
 			const barbX = PAD.left + plotW + 30;
-			drawWindBarb(ctx, barbX, y, lvl.speedKts, lvl.directionDeg, 0.9);
+			drawBarb(ctx, barbX, y, lvl.speedKts, lvl.directionDeg, { scale: 0.9 });
 
 			// Draw text label if vertical gap is >= 18px or hovered
 			if (Math.abs(y - lastLabelY) >= 18 || isHover) {

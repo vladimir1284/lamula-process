@@ -13,6 +13,8 @@
 	import { effectiveBeamWidth } from '$lib/domain';
 	import { formatDistanceM, formatReading, type UnitSystem } from '$lib/units';
 	import { standardOverlays } from '$lib/overlays';
+	import { computeVadProfile } from '$lib/products/vadProfile';
+	import { vadBarbEntries } from '$lib/viewer/vadBarbs';
 	import { observeContainerSize } from '$lib/viewer/chartCanvas';
 	import { BASE_MAP_IDS, BASE_MAP_LABELS } from '$lib/viewer/baseMaps';
 	import {
@@ -273,6 +275,17 @@
 		payload.ewPositionKm = Math.round((m / 1000) * 10) / 10;
 	}
 
+	// VAD wind column (issue #2): first radial-velocity channel of the pinned volume, same
+	// `computeVadProfile` call the VAD modal uses so the barbs match its table. Computed only while
+	// the toggle is on -- the fit runs over every ring of every cut.
+	const velocityChannel = $derived(channels.find((c) => c.channel.moment === 'V')?.channel);
+	const vadBarbs = $derived.by(() => {
+		if (!payload.showVadBarbs || !velocityChannel || velocityChannel.scans.length === 0) {
+			return null;
+		}
+		return vadBarbEntries(computeVadProfile(velocityChannel, {}, effectiveSiteAltM).levels);
+	});
+
 	const beamWidth = $derived(effectiveBeamWidth(channel));
 	const deriveOpts = $derived(
 		deriveOptionsFromMapPayload(payload, beamWidth.deg, effectiveSiteAltM)
@@ -498,6 +511,7 @@
 							showSiteMarker={payload.showSiteMarker}
 							showCutGuide={payload.showCutGuide}
 							showLatLonGrid={payload.showLatLonGrid}
+							{vadBarbs}
 							{overlayLineColor}
 							{overlayLineWidthPx}
 							{ringsStepKm}
@@ -859,6 +873,23 @@
 	>
 		<input type="checkbox" bind:checked={payload.showRadials} class="accent-primary-container" />
 		{$_('window.radialsTitle')}
+	</label>
+	<label
+		class={[
+			'flex items-center gap-2 py-1 font-mono text-[11px]',
+			velocityChannel
+				? 'text-on-surface hover:text-primary-container'
+				: 'text-on-surface-variant opacity-50'
+		]}
+		title={velocityChannel ? $_('window.vadBarbsTitle') : $_('window.vadBarbsNoVelocity')}
+	>
+		<input
+			type="checkbox"
+			bind:checked={payload.showVadBarbs}
+			disabled={!velocityChannel}
+			class="accent-primary-container"
+		/>
+		{$_('window.vadBarbsTitle')}
 	</label>
 	<label
 		class="flex items-center gap-2 py-1 font-mono text-[11px] text-on-surface hover:text-primary-container"

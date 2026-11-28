@@ -44,6 +44,8 @@ export interface AppSettings {
 	/** Seeds newly-opened map windows' cross-section/RHI cut-guide visibility. Independent of
 	 * whether the pick mode is armed -- see `PpiMap.svelte`'s `showCutGuide` prop doc. */
 	showCutGuide: boolean;
+	/** Seeds newly-opened map windows' VAD wind-barb column (needs a velocity channel). */
+	showVadBarbs: boolean;
 	/** Seeds newly-opened RHI/cross-section windows' raster interpolation (Pixi `scaleMode`). */
 	imageSmoothing: boolean;
 	/** Radial-speckle despeckle filter run length, in metres (see `pipeline/applySpeckleFilter.ts`).
@@ -68,6 +70,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
 	showScale: false,
 	showSiteMarker: true,
 	showCutGuide: true,
+	showVadBarbs: false,
 	imageSmoothing: false,
 	speckleDistanceM: 0
 };
@@ -132,6 +135,10 @@ export async function loadSettings(): Promise<AppSettings> {
 				typeof parsed.showCutGuide === 'boolean'
 					? parsed.showCutGuide
 					: DEFAULT_SETTINGS.showCutGuide,
+			showVadBarbs:
+				typeof parsed.showVadBarbs === 'boolean'
+					? parsed.showVadBarbs
+					: DEFAULT_SETTINGS.showVadBarbs,
 			imageSmoothing:
 				typeof parsed.imageSmoothing === 'boolean'
 					? parsed.imageSmoothing
