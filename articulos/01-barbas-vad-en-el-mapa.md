@@ -1,6 +1,6 @@
 # Del perfil VAD al mapa: viento observado por el propio radar, sin red ni dependencias
 
-*Borrador de artículo para LinkedIn · issue #2 de lamula-process*
+_Borrador de artículo para LinkedIn · issue #2 de lamula-process_
 
 Un radar Doppler no mide el viento: mide la componente del viento que va hacia él o se aleja de él. Con eso basta para reconstruirlo. Si tomas un anillo de rango a una elevación fija, la velocidad radial dibuja una sinusoide al girar el azimut. La amplitud de esa sinusoide es la velocidad del viento y su fase es la dirección. Esa técnica se llama VAD (Velocity Azimuth Display) y es de las más viejas de la meteorología de radar.
 
