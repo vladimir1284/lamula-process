@@ -51,6 +51,10 @@ export interface MapWindowPayload {
 	/** GOES GLM lightning flashes for the scan window, fetched on demand from the public AWS
 	 * bucket (issue #3). Opt-in: off by default, never persisted as a default. */
 	showLightning: boolean;
+	/** GOES imagery from NOAA nowCOAST at the scan time (issue #4): infrared, visible or off.
+	 * Opt-in; only ~6 h of history exists, older scans just get a notice. */
+	satellite: 'off' | 'ir' | 'vis';
+	satelliteOpacity: number;
 	/** Docked N-S/E-W vertical-section strips (height x distance, real data) around the map --
 	 * see `crossSection.ts`'s `eastWestLine`/`northSouthLine`, rendered via `CrossSectionPanel`. */
 	showCutPanels: boolean;

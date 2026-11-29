@@ -17,6 +17,11 @@
 	import { vadBarbEntries } from '$lib/viewer/vadBarbs';
 	import { loadGlmFlashes, type GlmLoadResult } from '$lib/external/glm/glmSource';
 	import type { LightningData } from '$lib/viewer/lightningLayer';
+	import {
+		findSatelliteFrame,
+		insideCoverage,
+		type SatelliteResult
+	} from '$lib/external/goes/nowcoast';
 	import { observeContainerSize } from '$lib/viewer/chartCanvas';
 	import { BASE_MAP_IDS, BASE_MAP_LABELS } from '$lib/viewer/baseMaps';
 	import {
@@ -335,7 +340,65 @@
 		return () => ctrl.abort();
 	});
 
+	// GOES imagery (issue #4): the frame must exist in nowCOAST's ~6 h window, so look it up
+	// first; a blank tile for an old scan would otherwise look like "no clouds".
+	let satelliteStatus = $state<
+		{ kind: 'loading' } | { kind: 'outside' } | { kind: 'result'; result: SatelliteResult } | null
+	>(null);
+	$effect(() => {
+		const mode = payload.satellite;
+		const t0 = observation ? Date.parse(observation.timestamp) : NaN;
+		const s = site;
+		if (mode === 'off' || !s || Number.isNaN(t0)) {
+			satelliteStatus = null;
+			return;
+		}
+		if (!insideCoverage(s.lon, s.lat)) {
+			satelliteStatus = { kind: 'outside' };
+			return;
+		}
+		const ctrl = new AbortController();
+		satelliteStatus = { kind: 'loading' };
+		findSatelliteFrame(mode, t0, ctrl.signal)
+			.then((result) => (satelliteStatus = { kind: 'result', result }))
+			.catch(() => {});
+		return () => ctrl.abort();
+	});
+	const satelliteFrame = $derived(
+		satelliteStatus?.kind === 'result' && satelliteStatus.result.kind === 'ok'
+			? { layer: satelliteStatus.result.layer, timeIso: satelliteStatus.result.timeIso }
+			: null
+	);
+
 	const notices = $derived([
+		...(satelliteStatus?.kind === 'loading'
+			? [{ id: 'satellite-loading', message: $_('window.satelliteLoading') }]
+			: []),
+		...(satelliteStatus?.kind === 'outside'
+			? [{ id: 'satellite-outside', message: $_('window.satelliteOutside') }]
+			: []),
+		...(satelliteStatus?.kind === 'result'
+			? [
+					satelliteStatus.result.kind === 'ok'
+						? {
+								id: 'satellite-ok',
+								message: $_('window.satelliteOk', {
+									values: {
+										time: satelliteStatus.result.timeIso.slice(11, 16),
+										minutes: Math.round(Math.abs(satelliteStatus.result.deltaMs) / 60_000)
+									}
+								})
+							}
+						: {
+								id: 'satellite-none',
+								message: $_(
+									satelliteStatus.result.reason === 'no-frame'
+										? 'window.satelliteNoFrame'
+										: 'window.satelliteUnavailable'
+								)
+							}
+				]
+			: []),
 		...(beamWidth.inferred &&
 		(productUsesBeamWidth(payload.product as GroundProductKind) || payload.showCutPanels)
 			? [
@@ -585,6 +648,8 @@
 							showLatLonGrid={payload.showLatLonGrid}
 							{vadBarbs}
 							{lightning}
+							satellite={satelliteFrame}
+							satelliteOpacity={payload.satelliteOpacity}
 							{overlayLineColor}
 							{overlayLineWidthPx}
 							{ringsStepKm}
@@ -954,6 +1019,33 @@
 		<input type="checkbox" bind:checked={payload.showLightning} class="accent-primary-container" />
 		{$_('window.lightningTitle')}
 	</label>
+	<label
+		class="flex items-center gap-2 py-1 font-mono text-[11px] text-on-surface"
+		title={$_('window.satelliteTitle')}
+	>
+		<span class="flex-1">{$_('window.satelliteTitle')}</span>
+		<select
+			bind:value={payload.satellite}
+			class="rounded border border-outline-variant bg-surface-container px-1 py-0.5 text-[11px]"
+		>
+			<option value="off">{$_('window.satelliteOff')}</option>
+			<option value="ir">{$_('window.satelliteIr')}</option>
+			<option value="vis">{$_('window.satelliteVis')}</option>
+		</select>
+	</label>
+	{#if payload.satellite !== 'off'}
+		<label class="flex items-center gap-2 py-1 font-mono text-[11px] text-on-surface-variant">
+			<span class="material-symbols-outlined text-[14px] text-primary-container">opacity</span>
+			<input
+				type="range"
+				min="0.1"
+				max="1"
+				step="0.05"
+				bind:value={payload.satelliteOpacity}
+				class="h-1 flex-1 accent-primary-container"
+			/>
+		</label>
+	{/if}
 	<label
 		class={[
 			'flex items-center gap-2 py-1 font-mono text-[11px]',

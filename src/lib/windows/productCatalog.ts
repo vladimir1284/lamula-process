@@ -146,6 +146,8 @@ export function defaultMapPayload(
 		showLatLonGrid: false,
 		showVadBarbs: appDefaults.showVadBarbs ?? false,
 		showLightning: false,
+		satellite: 'off',
+		satelliteOpacity: 0.6,
 		showCutPanels: false,
 		nsPositionKm: 0,
 		ewPositionKm: 0,

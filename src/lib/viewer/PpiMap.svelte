@@ -4,6 +4,8 @@
 	import View from 'ol/View';
 	import ImageLayer from 'ol/layer/Image';
 	import TileLayer from 'ol/layer/Tile';
+	import TileWMS from 'ol/source/TileWMS';
+	import { NOWCOAST_WMS } from '$lib/external/goes/nowcoast';
 	import Static from 'ol/source/ImageStatic';
 	import VectorLayer from 'ol/layer/Vector';
 	import VectorSource from 'ol/source/Vector';
@@ -127,6 +129,10 @@
 		vadBarbs?: VadBarbEntry[] | null;
 		/** GOES GLM flashes for the scan window, colored by age. `null`/omitted hides the layer. */
 		lightning?: LightningData | null;
+		/** nowCOAST satellite frame (layer + ISO time) drawn between the base map and the radar.
+		 * `null`/omitted hides it. */
+		satellite?: { layer: string; timeIso: string } | null;
+		satelliteOpacity?: number;
 	}
 
 	let {
@@ -166,7 +172,9 @@
 		gridStepLatDeg = 1,
 		gridStepLonDeg = 1,
 		vadBarbs = null,
-		lightning = null
+		lightning = null,
+		satellite = null,
+		satelliteOpacity = 0.6
 	}: Props = $props();
 
 	const effectiveOverlayColor: OverlayBaseColor = $derived(
@@ -186,6 +194,7 @@
 	let guideLayer: VectorLayer<VectorSource> | undefined;
 	let vadLayer: VectorLayer<VectorSource> | undefined;
 	let lightningLayer: VectorLayer<VectorSource> | undefined;
+	let satelliteLayer: TileLayer | undefined;
 	// Which axis-line the pointer is currently dragging, if any -- set in handleDownEvent, read by
 	// handleDragEvent/handleUpEvent. Not Svelte state: it's read-and-written only from inside the
 	// interaction's own handlers, never from a template or effect.
@@ -277,10 +286,11 @@
 	}
 
 	onMount(() => {
-		// Ordering via zIndex: base(0) → radar(10) → CARTO names(15) → grid(19) → rings(20) →
+		// Ordering via zIndex: base(0) → GOES(5) → radar(10) → CARTO names(15) → grid(19) → rings(20) →
 		// radials(21) → site marker(22) → draw(23) → guides/VAD barbs(24) → overlays(25).
 		baseLayer = new TileLayer({ zIndex: 0 });
 		labelsLayer = new TileLayer({ zIndex: 15 });
+		satelliteLayer = new TileLayer({ zIndex: 5, visible: false });
 		radarLayer = new ImageLayer<Static>({ zIndex: 10, opacity: dataOpacity });
 		gridLayer = new VectorLayer({
 			source: new VectorSource(),
@@ -334,6 +344,7 @@
 			target: mapEl,
 			layers: [
 				baseLayer,
+				satelliteLayer,
 				labelsLayer,
 				radarLayer,
 				gridLayer,
@@ -562,6 +573,32 @@
 			);
 		}
 		vadLayer.setVisible(!!entries && entries.length > 0);
+	});
+	$effect(() => {
+		const sat = satellite;
+		if (!satelliteLayer) return;
+		if (!sat) {
+			satelliteLayer.setVisible(false);
+			return;
+		}
+		// crossOrigin keeps the canvas untainted so PNG export still works.
+		satelliteLayer.setSource(
+			new TileWMS({
+				url: NOWCOAST_WMS,
+				params: {
+					LAYERS: sat.layer,
+					TIME: sat.timeIso,
+					FORMAT: 'image/png',
+					TRANSPARENT: true,
+					VERSION: '1.3.0'
+				},
+				crossOrigin: 'anonymous'
+			})
+		);
+		satelliteLayer.setVisible(true);
+	});
+	$effect(() => {
+		satelliteLayer?.setOpacity(satelliteOpacity);
 	});
 	$effect(() => {
 		const data = lightning;
