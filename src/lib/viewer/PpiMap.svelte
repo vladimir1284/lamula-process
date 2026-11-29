@@ -42,6 +42,7 @@
 		vadBarbFeatures,
 		makeVadBarbStyle,
 		columnSpacingPx,
+		columnStride,
 		type VadBarbEntry
 	} from './vadBarbs';
 
@@ -650,11 +651,14 @@
 	});
 	// Column spacing follows the room above the site marker (changes on pan/zoom/resize).
 	let vadSpacing = $state(24);
+	let vadStride = $state(1);
 	function updateVadSpacing() {
 		if (!map) return;
 		const px = map.getPixelFromCoordinate(siteCenter3857(site.lon, site.lat));
 		const n = vadBarbs?.length ?? 0;
-		const next = px ? columnSpacingPx(n, px[1]) : 24;
+		const stride = px ? columnStride(n, px[1]) : 1;
+		const next = px ? columnSpacingPx(Math.ceil(n / stride), px[1]) : 24;
+		if (stride !== vadStride) vadStride = stride;
 		if (Math.abs(next - vadSpacing) > 0.5) vadSpacing = next;
 	}
 	$effect(() => {
@@ -663,7 +667,7 @@
 		updateVadSpacing();
 	});
 	$effect(() => {
-		vadLayer?.setStyle(makeVadBarbStyle(effectiveOverlayColor, unitSystem, vadSpacing));
+		vadLayer?.setStyle(makeVadBarbStyle(effectiveOverlayColor, unitSystem, vadSpacing, vadStride));
 	});
 	$effect(() => {
 		drawLayer?.setVisible(showCutGuide);

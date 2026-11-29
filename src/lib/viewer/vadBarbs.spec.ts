@@ -5,6 +5,7 @@ import { computeVadProfile, binVadLevels } from '$lib/products/vadProfile';
 import {
 	vadBarbEntries,
 	columnSpacingPx,
+	columnStride,
 	COLUMN_SPACING_PX,
 	COLUMN_MIN_SPACING_PX
 } from './vadBarbs';
@@ -72,5 +73,19 @@ describe('columnSpacingPx', () => {
 	it('handles a single level and a non-finite room', () => {
 		expect(columnSpacingPx(1, 10)).toBe(COLUMN_SPACING_PX);
 		expect(columnSpacingPx(5, NaN)).toBe(COLUMN_SPACING_PX);
+	});
+});
+
+describe('columnStride', () => {
+	it('draws every level when they fit', () => {
+		expect(columnStride(10, 1000)).toBe(1);
+		expect(columnStride(1, 5)).toBe(1);
+		expect(columnStride(5, NaN)).toBe(1);
+	});
+	it('thins levels when even the minimum spacing does not fit', () => {
+		// room 64 -> (64-22-14)/12 = 2 -> 3 barbs fit; 13 levels -> every 5th
+		const s = columnStride(13, 64);
+		expect(s).toBeGreaterThan(1);
+		expect(Math.ceil(13 / s)).toBeLessThanOrEqual(3);
 	});
 });

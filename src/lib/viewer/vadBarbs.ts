@@ -51,6 +51,17 @@ export function columnSpacingPx(count: number, roomAbovePx: number): number {
 	return Math.max(COLUMN_MIN_SPACING_PX, Math.min(COLUMN_SPACING_PX, fit));
 }
 
+/**
+ * Draw every `stride`-th level (always including the lowest) when even the minimum spacing cannot
+ * fit all `count` barbs in `roomAbovePx`; 1 means draw all of them.
+ */
+export function columnStride(count: number, roomAbovePx: number): number {
+	if (count <= 1 || !Number.isFinite(roomAbovePx)) return 1;
+	const fits =
+		Math.floor((roomAbovePx - COLUMN_Y0_PX - COLUMN_TOP_MARGIN_PX) / COLUMN_MIN_SPACING_PX) + 1;
+	return Math.max(1, Math.ceil(count / Math.max(1, fits)));
+}
+
 export function vadBarbFeatures(entries: VadBarbEntry[], center3857: [number, number]): Feature[] {
 	return entries.map((e, i) => {
 		const f = new Feature(new Point(center3857));
@@ -95,12 +106,14 @@ function barbCanvas(spdKts: number, dirDeg: number, base: OverlayBaseColor): HTM
 export function makeVadBarbStyle(
 	base: OverlayBaseColor,
 	unitSystem: UnitSystem,
-	spacingPx: number = COLUMN_SPACING_PX
-): (feature: FeatureLike) => Style {
+	spacingPx: number = COLUMN_SPACING_PX,
+	stride: number = 1
+): (feature: FeatureLike) => Style | undefined {
 	const outline = overlayOutline(base);
 	return (feature) => {
 		const row = feature.get('row') as number;
-		const dy = COLUMN_Y0_PX + row * spacingPx;
+		if (stride > 1 && row % stride !== 0) return undefined;
+		const dy = COLUMN_Y0_PX + Math.floor(row / stride) * spacingPx;
 		const spd = feature.get('speedKts') as number;
 		const dir = feature.get('directionDeg') as number;
 		return new Style({
