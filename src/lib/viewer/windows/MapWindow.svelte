@@ -15,6 +15,8 @@
 	import { standardOverlays } from '$lib/overlays';
 	import { computeVadProfile } from '$lib/products/vadProfile';
 	import { vadBarbEntries } from '$lib/viewer/vadBarbs';
+	import { loadGlmFlashes, type GlmLoadResult } from '$lib/external/glm/glmSource';
+	import type { LightningData } from '$lib/viewer/lightningLayer';
 	import { observeContainerSize } from '$lib/viewer/chartCanvas';
 	import { BASE_MAP_IDS, BASE_MAP_LABELS } from '$lib/viewer/baseMaps';
 	import {
@@ -293,17 +295,87 @@
 	// Only CAPPI/TOPS/MAXS/COLUMN_MAX/VIL bracket by beam height -- warn about the inferred
 	// fallback only when the currently-shown product actually depends on it, and always for the
 	// docked E-W/N-S cut panels (their coverage wedge depends on it regardless of `payload.product`).
-	const notices = $derived(
-		beamWidth.inferred &&
-			(productUsesBeamWidth(payload.product as GroundProductKind) || payload.showCutPanels)
+	// GOES GLM lightning (issue #3): window = volume start - margin .. start + typical volume span
+	// + margin (Observation only carries the start timestamp). Opt-in, silent on failure.
+	const GLM_VOLUME_SPAN_MS = 6 * 60_000;
+	const GLM_MARGIN_MS = 60_000;
+	let lightning = $state<LightningData | null>(null);
+	let lightningStatus = $state<
+		{ kind: 'loading' } | { kind: 'done'; result: GlmLoadResult; minutes: number } | null
+	>(null);
+	$effect(() => {
+		const on = payload.showLightning;
+		const t0 = observation ? Date.parse(observation.timestamp) : NaN;
+		const s = site;
+		const rangeKm = maxRangeKm;
+		if (!on || !s || Number.isNaN(t0)) {
+			lightning = null;
+			lightningStatus = null;
+			return;
+		}
+		const startMs = t0 - GLM_MARGIN_MS;
+		const endMs = t0 + GLM_VOLUME_SPAN_MS + GLM_MARGIN_MS;
+		const dLat = (rangeKm * 1.1) / 111;
+		const dLon = dLat / Math.max(0.2, Math.cos((s.lat * Math.PI) / 180));
+		const ctrl = new AbortController();
+		lightningStatus = { kind: 'loading' };
+		loadGlmFlashes({
+			startMs,
+			endMs,
+			bbox: [s.lon - dLon, s.lat - dLat, s.lon + dLon, s.lat + dLat],
+			signal: ctrl.signal
+		})
+			.then((result) => {
+				lightning = { flashes: result.flashes, startMs, endMs };
+				lightningStatus = { kind: 'done', result, minutes: Math.round((endMs - startMs) / 60_000) };
+			})
+			.catch(() => {
+				// Aborted (superseded) or unexpected: the layer stays empty, never an error.
+			});
+		return () => ctrl.abort();
+	});
+
+	const notices = $derived([
+		...(beamWidth.inferred &&
+		(productUsesBeamWidth(payload.product as GroundProductKind) || payload.showCutPanels)
 			? [
 					{
 						id: 'beam-width-inferred',
 						message: $_('window.beamWidthInferredNotice', { values: { value: beamWidth.deg } })
 					}
 				]
-			: []
-	);
+			: []),
+		...(lightningStatus?.kind === 'loading'
+			? [{ id: 'lightning-loading', message: $_('window.lightningLoading') }]
+			: []),
+		...(lightningStatus?.kind === 'done'
+			? [
+					lightningStatus.result.satellite === null || lightningStatus.result.flashes.length === 0
+						? { id: 'lightning-empty', message: $_('window.lightningEmpty') }
+						: {
+								id: 'lightning-count',
+								message: $_('window.lightningCount', {
+									values: {
+										count: lightningStatus.result.flashes.length,
+										minutes: lightningStatus.minutes,
+										sat: lightningStatus.result.satellite === 'G19' ? '19' : '16',
+										mb: (lightningStatus.result.downloadedBytes / 1_048_576).toFixed(1)
+									}
+								})
+							},
+					...(lightningStatus.result.failed > 0
+						? [
+								{
+									id: 'lightning-partial',
+									message: $_('window.lightningPartial', {
+										values: { failed: lightningStatus.result.failed }
+									})
+								}
+							]
+						: [])
+				]
+			: [])
+	]);
 
 	const ground = $derived.by(() => {
 		if (!channel || channel.scans.length === 0) return null;
@@ -512,6 +584,7 @@
 							showCutGuide={payload.showCutGuide}
 							showLatLonGrid={payload.showLatLonGrid}
 							{vadBarbs}
+							{lightning}
 							{overlayLineColor}
 							{overlayLineWidthPx}
 							{ringsStepKm}
@@ -873,6 +946,13 @@
 	>
 		<input type="checkbox" bind:checked={payload.showRadials} class="accent-primary-container" />
 		{$_('window.radialsTitle')}
+	</label>
+	<label
+		class="flex items-center gap-2 py-1 font-mono text-[11px] text-on-surface hover:text-primary-container"
+		title={$_('window.lightningTitle')}
+	>
+		<input type="checkbox" bind:checked={payload.showLightning} class="accent-primary-container" />
+		{$_('window.lightningTitle')}
 	</label>
 	<label
 		class={[

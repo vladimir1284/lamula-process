@@ -34,6 +34,7 @@
 	import { siteMarkerFeature, siteMarkerStyle } from './siteMarker';
 	import { readoutAt, type Readout } from './readout';
 	import type { UnitSystem } from '$lib/units';
+	import { lightningFeatures, lightningStyle, type LightningData } from './lightningLayer';
 	import { vadBarbFeatures, makeVadBarbStyle, type VadBarbEntry } from './vadBarbs';
 
 	interface Props {
@@ -124,6 +125,8 @@
 		/** VAD wind column (one barb per height) stacked beside the site marker. `null`/omitted
 		 * hides it. See `vadBarbs.ts`. */
 		vadBarbs?: VadBarbEntry[] | null;
+		/** GOES GLM flashes for the scan window, colored by age. `null`/omitted hides the layer. */
+		lightning?: LightningData | null;
 	}
 
 	let {
@@ -162,7 +165,8 @@
 		radialsStepDeg = 30,
 		gridStepLatDeg = 1,
 		gridStepLonDeg = 1,
-		vadBarbs = null
+		vadBarbs = null,
+		lightning = null
 	}: Props = $props();
 
 	const effectiveOverlayColor: OverlayBaseColor = $derived(
@@ -181,6 +185,7 @@
 	let drawLayer: VectorLayer<VectorSource> | undefined;
 	let guideLayer: VectorLayer<VectorSource> | undefined;
 	let vadLayer: VectorLayer<VectorSource> | undefined;
+	let lightningLayer: VectorLayer<VectorSource> | undefined;
 	// Which axis-line the pointer is currently dragging, if any -- set in handleDownEvent, read by
 	// handleDragEvent/handleUpEvent. Not Svelte state: it's read-and-written only from inside the
 	// interaction's own handlers, never from a template or effect.
@@ -312,6 +317,12 @@
 			style: guideLineStyle,
 			zIndex: 24
 		});
+		lightningLayer = new VectorLayer({
+			source: new VectorSource(),
+			style: lightningStyle,
+			zIndex: 23,
+			visible: false
+		});
 		vadLayer = new VectorLayer({
 			source: new VectorSource(),
 			style: makeVadBarbStyle(effectiveOverlayColor, unitSystem),
@@ -332,6 +343,7 @@
 				drawLayer,
 				guideLayer,
 				vadLayer,
+				lightningLayer,
 				...extraLayers
 			],
 			view: new View({ center: siteXY(), zoom: 8 })
@@ -550,6 +562,14 @@
 			);
 		}
 		vadLayer.setVisible(!!entries && entries.length > 0);
+	});
+	$effect(() => {
+		const data = lightning;
+		if (!lightningLayer) return;
+		const src = lightningLayer.getSource()!;
+		src.clear();
+		if (data && data.flashes.length > 0) src.addFeatures(lightningFeatures($state.snapshot(data)));
+		lightningLayer.setVisible(!!data && data.flashes.length > 0);
 	});
 	$effect(() => {
 		vadLayer?.setStyle(makeVadBarbStyle(effectiveOverlayColor, unitSystem));

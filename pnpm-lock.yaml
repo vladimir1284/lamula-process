@@ -20,6 +20,9 @@ importers:
       d3-scale:
         specifier: ^4.0.2
         version: 4.0.2
+      jsfive:
+        specifier: ^0.4.2
+        version: 0.4.2
       ol:
         specifier: 10.9.0
         version: 10.9.0
@@ -1220,6 +1223,9 @@ packages:
 
   js-binary-schema-parser@2.0.3:
     resolution: {integrity: sha512-xezGJmOb4lk/M1ZZLTR/jaBHQ4gG/lqQnJqdIv4721DMggsa1bDVlHXNeHYogaIEHD9vCRv0fcL4hMA+Coarkg==}
+
+  jsfive@0.4.2:
+    resolution: {integrity: sha512-OLcs8QNnk/p2kUGjTLAB7GzVS0+5+oClrl2bCLfL7dl0/vIB13902oDINJhQM++QT9QQdP+tiZTxT4oX5YkdjQ==}
 
   json-buffer@3.0.1:
     resolution: {integrity: sha512-4bV5BfR2mqfQTJm+V5tPPdf+ZpuhiIvTuAB5g8kcrXOZpTT/QwwVRWBywX1ozr6lEuPdbHxwaJlm9G6mI2sfSQ==}
@@ -2933,6 +2939,10 @@ snapshots:
   jiti@2.7.0: {}
 
   js-binary-schema-parser@2.0.3: {}
+
+  jsfive@0.4.2:
+    dependencies:
+      pako: 2.2.0
 
   json-buffer@3.0.1: {}
 

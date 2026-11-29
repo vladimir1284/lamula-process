@@ -145,6 +145,7 @@ export function defaultMapPayload(
 		showCutGuide: appDefaults.showCutGuide,
 		showLatLonGrid: false,
 		showVadBarbs: appDefaults.showVadBarbs ?? false,
+		showLightning: false,
 		showCutPanels: false,
 		nsPositionKm: 0,
 		ewPositionKm: 0,
