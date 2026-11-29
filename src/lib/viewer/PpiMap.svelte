@@ -36,6 +36,7 @@
 	import { siteMarkerFeature, siteMarkerStyle } from './siteMarker';
 	import { readoutAt, type Readout } from './readout';
 	import type { UnitSystem } from '$lib/units';
+	import { stormFeatures, stormStyle, type StormData, type StormHover } from './stormLayer';
 	import { lightningFeatures, lightningStyle, type LightningData } from './lightningLayer';
 	import { vadBarbFeatures, makeVadBarbStyle, type VadBarbEntry } from './vadBarbs';
 
@@ -133,6 +134,10 @@
 		 * `null`/omitted hides it. */
 		satellite?: { layer: string; timeIso: string } | null;
 		satelliteOpacity?: number;
+		/** NEXRAD L3 storm cells + mesocyclones; `null`/omitted hides the layer. */
+		storm?: StormData | null;
+		/** Called as the cursor moves over a storm cell / mesocyclone (null when off all of them). */
+		onstorm?: (h: StormHover | null) => void;
 	}
 
 	let {
@@ -174,7 +179,9 @@
 		vadBarbs = null,
 		lightning = null,
 		satellite = null,
-		satelliteOpacity = 0.6
+		satelliteOpacity = 0.6,
+		storm = null,
+		onstorm
 	}: Props = $props();
 
 	const effectiveOverlayColor: OverlayBaseColor = $derived(
@@ -195,6 +202,7 @@
 	let vadLayer: VectorLayer<VectorSource> | undefined;
 	let lightningLayer: VectorLayer<VectorSource> | undefined;
 	let satelliteLayer: TileLayer | undefined;
+	let stormLayer: VectorLayer<VectorSource> | undefined;
 	// Which axis-line the pointer is currently dragging, if any -- set in handleDownEvent, read by
 	// handleDragEvent/handleUpEvent. Not Svelte state: it's read-and-written only from inside the
 	// interaction's own handlers, never from a template or effect.
@@ -333,6 +341,12 @@
 			zIndex: 23,
 			visible: false
 		});
+		stormLayer = new VectorLayer({
+			source: new VectorSource(),
+			style: stormStyle,
+			zIndex: 23,
+			visible: false
+		});
 		vadLayer = new VectorLayer({
 			source: new VectorSource(),
 			style: makeVadBarbStyle(effectiveOverlayColor, unitSystem),
@@ -355,6 +369,7 @@
 				guideLayer,
 				vadLayer,
 				lightningLayer,
+				stormLayer,
 				...extraLayers
 			],
 			view: new View({ center: siteXY(), zoom: 8 })
@@ -362,6 +377,14 @@
 		applyBaseMap(baseMap);
 		extraGroup = extraLayers;
 
+		map.on('pointermove', (ev) => {
+			if (!onstorm || !stormLayer?.getVisible()) return;
+			const hit = map!.forEachFeatureAtPixel(ev.pixel, (f) => f, {
+				layerFilter: (l) => l === stormLayer,
+				hitTolerance: 6
+			});
+			onstorm((hit?.get('hover') as StormHover | undefined) ?? null);
+		});
 		map.on('pointermove', (ev) => {
 			if (!onreadout) return;
 			const lut = buildAzimuthLUT(scan);
@@ -599,6 +622,16 @@
 	});
 	$effect(() => {
 		satelliteLayer?.setOpacity(satelliteOpacity);
+	});
+	$effect(() => {
+		const data = storm;
+		const s = site;
+		if (!stormLayer) return;
+		const src = stormLayer.getSource()!;
+		src.clear();
+		const any = !!data && s && (data.cells.length > 0 || data.mesos.length > 0);
+		if (any) src.addFeatures(stormFeatures($state.snapshot(data), s.lon, s.lat));
+		stormLayer.setVisible(!!any);
 	});
 	$effect(() => {
 		const data = lightning;

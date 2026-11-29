@@ -17,6 +17,8 @@
 	import { vadBarbEntries } from '$lib/viewer/vadBarbs';
 	import { loadGlmFlashes, type GlmLoadResult } from '$lib/external/glm/glmSource';
 	import type { LightningData } from '$lib/viewer/lightningLayer';
+	import { loadStormProducts, type StormProducts } from '$lib/external/nexradL3/l3Source';
+	import { hoverLines, type StormHover } from '$lib/viewer/stormLayer';
 	import {
 		findSatelliteFrame,
 		insideCoverage,
@@ -57,6 +59,9 @@
 	interface Props {
 		win: RadarWindow;
 		observation: Observation | null;
+		/** True when the open file is NEXRAD Level II: the only format with matching Level III
+		 * storm products (issue #5). */
+		isNexradL2: boolean;
 		channels: ChannelRef[];
 		book: PaletteBook;
 		unitSystem: UnitSystem;
@@ -90,6 +95,7 @@
 	let {
 		win,
 		observation,
+		isNexradL2,
 		channels,
 		book,
 		unitSystem,
@@ -370,7 +376,54 @@
 			: null
 	);
 
+	// NEXRAD L3 storm cells / mesocyclones (issue #5), matched to the L2 volume start.
+	let stormData = $state<StormProducts | null>(null);
+	let stormLoading = $state(false);
+	let stormHover = $state<StormHover | null>(null);
+	$effect(() => {
+		const on = payload.showStormCells && isNexradL2;
+		const t0 = observation ? Date.parse(observation.timestamp) : NaN;
+		const code = observation?.site.code ?? '';
+		if (!on || Number.isNaN(t0)) {
+			stormData = null;
+			stormLoading = false;
+			stormHover = null;
+			return;
+		}
+		const ctrl = new AbortController();
+		stormLoading = true;
+		loadStormProducts(code, t0, ctrl.signal)
+			.then((r) => {
+				stormData = r;
+				stormLoading = false;
+			})
+			.catch(() => {});
+		return () => ctrl.abort();
+	});
+
 	const notices = $derived([
+		...(stormLoading ? [{ id: 'storm-loading', message: $_('window.stormLoading') }] : []),
+		...(stormData && !stormLoading
+			? [
+					stormData.status === 'ok'
+						? {
+								id: 'storm-count',
+								message: $_('window.stormCount', {
+									values: {
+										cells: stormData.cells.length,
+										mesos: stormData.mesos.length,
+										kb: (stormData.downloadedBytes / 1024).toFixed(0)
+									}
+								})
+							}
+						: {
+								id: 'storm-none',
+								message: $_(
+									stormData.status === 'no-data' ? 'window.stormNoData' : 'window.stormUnavailable'
+								)
+							}
+				]
+			: []),
 		...(satelliteStatus?.kind === 'loading'
 			? [{ id: 'satellite-loading', message: $_('window.satelliteLoading') }]
 			: []),
@@ -648,6 +701,8 @@
 							showLatLonGrid={payload.showLatLonGrid}
 							{vadBarbs}
 							{lightning}
+							storm={stormData && stormData.status === 'ok' ? stormData : null}
+							onstorm={(h) => (stormHover = h)}
 							satellite={satelliteFrame}
 							satelliteOpacity={payload.satelliteOpacity}
 							{overlayLineColor}
@@ -730,7 +785,14 @@
 			<div
 				class="grid grid-cols-3 gap-px border-t border-outline-variant bg-surface-container-low font-mono sm:grid-cols-6"
 			>
-				{#if readout}
+				{#if stormHover}
+					{#each hoverLines(stormHover) as [label, value] (label)}
+						<div class="bg-surface-container-low p-2">
+							<p class="text-label-caps text-on-surface-variant">{label}</p>
+							<p class="text-[11px] text-on-surface">{value}</p>
+						</div>
+					{/each}
+				{:else if readout}
 					<div class="bg-surface-container-low p-2">
 						<p class="text-label-caps text-on-surface-variant">{$_('window.readout.lat')}</p>
 						<p class="text-[11px] text-on-surface">{fmt(readout.lat, 4)}°</p>
@@ -1046,6 +1108,23 @@
 			/>
 		</label>
 	{/if}
+	<label
+		class={[
+			'flex items-center gap-2 py-1 font-mono text-[11px]',
+			isNexradL2
+				? 'text-on-surface hover:text-primary-container'
+				: 'text-on-surface-variant opacity-50'
+		]}
+		title={isNexradL2 ? $_('window.stormTitle') : $_('window.stormNotNexrad')}
+	>
+		<input
+			type="checkbox"
+			bind:checked={payload.showStormCells}
+			disabled={!isNexradL2}
+			class="accent-primary-container"
+		/>
+		{$_('window.stormTitle')}
+	</label>
 	<label
 		class={[
 			'flex items-center gap-2 py-1 font-mono text-[11px]',

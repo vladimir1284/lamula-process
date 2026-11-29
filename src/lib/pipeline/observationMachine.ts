@@ -343,7 +343,8 @@ export const observationMachine = setup({
 								(list, entry) =>
 									upsertObservationEntry(list, {
 										observation: entry.observation,
-										fileName: entry.fileName
+										fileName: entry.fileName,
+										formatId: entry.formatId
 									}),
 								context.observations
 							),

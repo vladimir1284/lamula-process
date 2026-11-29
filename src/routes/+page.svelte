@@ -225,6 +225,9 @@
 	// (formats that don't self-describe it -- NEXRAD L2, .obs). Cached by site code and read
 	// per-window (see the `map`/chart render branches below) instead of once globally, so several
 	// map windows pinned to different observations each resolve their own site correctly.
+	function formatIdFor(id: string | null): string | null {
+		return observations.find((e) => e.observation.id === id)?.formatId ?? null;
+	}
 	function observationById(id: string | null): Observation | null {
 		return observations.find((e) => e.observation.id === id)?.observation ?? null;
 	}
@@ -943,6 +946,7 @@
 							<MapWindow
 								win={w}
 								observation={mapObs}
+								isNexradL2={formatIdFor(mapObs?.id ?? null) === 'nexrad-l2'}
 								channels={mapChannels}
 								{book}
 								{unitSystem}

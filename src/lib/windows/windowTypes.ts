@@ -54,6 +54,9 @@ export interface MapWindowPayload {
 	/** GOES imagery from NOAA nowCOAST at the scan time (issue #4): infrared, visible or off.
 	 * Opt-in; only ~6 h of history exists, older scans just get a notice. */
 	satellite: 'off' | 'ir' | 'vis';
+	/** NEXRAD Level III storm cells (NST) + mesocyclones/TVS (NMD) for the open Level II volume
+	 * (issue #5). Opt-in; only meaningful for NEXRAD Level II files. */
+	showStormCells: boolean;
 	satelliteOpacity: number;
 	/** Docked N-S/E-W vertical-section strips (height x distance, real data) around the map --
 	 * see `crossSection.ts`'s `eastWestLine`/`northSouthLine`, rendered via `CrossSectionPanel`. */

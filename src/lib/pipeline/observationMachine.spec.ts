@@ -55,6 +55,24 @@ describe('observationMachine', () => {
 		expect(actor.getSnapshot().context.recentFiles).toEqual([{ label: 'a.vol', source: 'local' }]);
 	});
 
+	it('keeps the detected formatId on the stored entry (NEXRAD-only layers depend on it)', async () => {
+		const machine = observationMachine.provide({
+			actors: {
+				openFile: fromPromise(async (): Promise<OpenOut> => [
+					{ fileName: 'a', bytes: new Uint8Array(), source: 'local' }
+				]),
+				parseFile: fromPromise(async (): Promise<ParseFileOut> => ({
+					entries: [{ observation: fakeObs, fileName: 'a', formatId: 'nexrad-l2' }],
+					recentFiles: []
+				}))
+			}
+		});
+		const actor = createActor(machine).start();
+		actor.send({ type: 'OPEN' });
+		await waitFor(actor, 'ready');
+		expect(actor.getSnapshot().context.observations[0].formatId).toBe('nexrad-l2');
+	});
+
 	it('returns to idle when the picker is cancelled', async () => {
 		const machine = observationMachine.provide({
 			actors: {
