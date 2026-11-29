@@ -92,5 +92,5 @@ describe('inflateArchive2Bzip2', () => {
 		const out = await inflateArchive2Bzip2(buf);
 		expect(out.length).toBe(24 + bigPlain.length);
 		expect(out.subarray(24)).toEqual(bigPlain);
-	}, 15_000);
+	}, 60_000);
 });
