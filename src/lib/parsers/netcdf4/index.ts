@@ -17,7 +17,12 @@ export interface Netcdf4Variable {
 
 export interface Netcdf4File {
 	has(name: string): boolean;
-	variable(name: string): Netcdf4Variable | null;
+	/**
+	 * `fallbackAttrs` fill in attributes the file did not yield: jsfive silently returns `{}` for
+	 * some variables' attributes (seen on real GOES GLM files), and without `_Unsigned`/
+	 * `scale_factor`/`add_offset` packed values decode to garbage. File attributes win when present.
+	 */
+	variable(name: string, fallbackAttrs?: Record<string, unknown>): Netcdf4Variable | null;
 	/** First element of a scalar/1-element variable, decoded. NaN when absent. */
 	scalar(name: string): number;
 }
@@ -75,15 +80,15 @@ export async function openNetcdf4(bytes: Uint8Array): Promise<Netcdf4File> {
 	const jsfive = await import('jsfive');
 	const buf = new Uint8Array(bytes).buffer; // detached copy, plain ArrayBuffer
 	const file = new jsfive.File(buf) as unknown as Hdf5File;
-	const variable = (name: string): Netcdf4Variable | null => {
+	const variable = (
+		name: string,
+		fallbackAttrs?: Record<string, unknown>
+	): Netcdf4Variable | null => {
 		if (!file.keys.includes(name)) return null;
 		const ds = file.get(name);
 		if (!ds || ds.value === undefined || ds.value === null) return null;
-		return {
-			shape: ds.shape,
-			attrs: ds.attrs,
-			values: decodeValues(ds.value, ds.dtype, ds.attrs)
-		};
+		const attrs = { ...fallbackAttrs, ...ds.attrs };
+		return { shape: ds.shape, attrs, values: decodeValues(ds.value, ds.dtype, attrs) };
 	};
 	return {
 		has: (name) => file.keys.includes(name),

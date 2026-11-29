@@ -35,6 +35,12 @@ Dos detalles pequeños que importan:
 - Alturas en km o ft según el sistema de unidades; las barbas siempre en nudos, que es lo que manda la convención.
 - Como es una capa más de OpenLayers, la exportación a PNG la incluye sin trabajo extra.
 
+## Lo que los tests no vieron
+
+Todo pasaba en verde y, aun así, la primera vez que lo abrimos en el navegador las barbas aparecían **dispersas en círculo** alrededor del radar en vez de apiladas en columna. La causa: OpenLayers rota el desplazamiento del icono junto con el icono. Al rotar cada barba para apuntar a su dirección, también rotaba su posición. La solución fue dibujar la dirección dentro del propio bitmap y no usar la rotación del icono. Ningún test unitario lo habría cazado: la geometría era correcta y el fallo estaba en cómo la librería compone el resultado.
+
+Quedó una limitación honesta: en una ventana de mapa pequeña la columna se corta por arriba si el volumen tiene muchos niveles.
+
 ## Lo que aprendimos
 
 La parte difícil de "pintar viento en un mapa" casi nunca es pintar. Es decidir qué significa cada posición y asegurar que el número del mapa sea el mismo que el de la tabla. Resolverlo con una sola fuente de verdad y un módulo puro ahorró bastante más tiempo que cualquier optimización de dibujo.

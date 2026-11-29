@@ -33,9 +33,9 @@ export function vadBarbEntries(
 }
 
 /** Px between stacked barbs, and the offset of the column from the site marker. */
-export const COLUMN_SPACING_PX = 28;
+export const COLUMN_SPACING_PX = 24;
 export const COLUMN_X_PX = 40;
-export const COLUMN_Y0_PX = 26;
+export const COLUMN_Y0_PX = 22;
 
 export function vadBarbFeatures(entries: VadBarbEntry[], center3857: [number, number]): Feature[] {
 	return entries.map((e, i) => {
@@ -53,9 +53,14 @@ const ICON_LOGICAL_PX = 64;
 const ICON_RATIO = 2;
 const iconCache = new Map<string, HTMLCanvasElement>();
 
-/** One canvas per (speed glyph, color): rotation is applied by the Icon, so direction is free. */
-function barbCanvas(spdKts: number, base: OverlayBaseColor): HTMLCanvasElement {
-	const key = `${JSON.stringify(barbSpec(spdKts))}|${base}`;
+/**
+ * One canvas per (speed glyph, whole-degree direction, color). The direction is baked into the
+ * bitmap instead of using the Icon's `rotation`: OpenLayers rotates `displacement` together with
+ * the icon, which scattered the barbs around the site instead of stacking them in a column.
+ */
+function barbCanvas(spdKts: number, dirDeg: number, base: OverlayBaseColor): HTMLCanvasElement {
+	const dir = Math.round(dirDeg) % 360;
+	const key = `${JSON.stringify(barbSpec(spdKts))}|${dir}|${base}`;
 	const hit = iconCache.get(key);
 	if (hit) return hit;
 	const c = document.createElement('canvas');
@@ -63,7 +68,8 @@ function barbCanvas(spdKts: number, base: OverlayBaseColor): HTMLCanvasElement {
 	const ctx = c.getContext('2d');
 	if (ctx) {
 		ctx.scale(ICON_RATIO, ICON_RATIO);
-		drawBarb(ctx, ICON_LOGICAL_PX / 2, ICON_LOGICAL_PX / 2, spdKts, 0, {
+		drawBarb(ctx, ICON_LOGICAL_PX / 2, ICON_LOGICAL_PX / 2, spdKts, dir, {
+			scale: 0.75,
 			color: overlayRgba(base, 0.95),
 			haloColor: overlayRgba(overlayOutline(base), 0.6)
 		});
@@ -84,17 +90,15 @@ export function makeVadBarbStyle(
 		const dir = feature.get('directionDeg') as number;
 		return new Style({
 			image: new Icon({
-				img: barbCanvas(spd, base),
+				img: barbCanvas(spd, dir, base),
 				scale: 1 / ICON_RATIO,
-				rotation: (dir * Math.PI) / 180,
-				// Rotation pivots on the icon centre, which is the barb's station point.
 				displacement: [COLUMN_X_PX, dy]
 			}),
 			text: new Text({
 				text: formatAltitudeM(feature.get('heightM') as number, unitSystem, 0),
 				font: '10px monospace',
 				textAlign: 'left',
-				offsetX: COLUMN_X_PX + 18,
+				offsetX: COLUMN_X_PX + 22,
 				offsetY: -dy,
 				fill: new Fill({ color: overlayRgba(base, 0.9) }),
 				stroke: new Stroke({ color: overlayRgba(outline, 0.7), width: 2 })

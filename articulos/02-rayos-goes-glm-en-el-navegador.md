@@ -47,9 +47,17 @@ Acordamos unas reglas comunes para todas las capas que dependen de internet:
 - **Caché por fichero.** Cambiar de elevación no vuelve a descargar nada.
 - **Descarga acotada.** Concurrencia limitada a 6 ficheros, y el aviso indica cuántos rayos, qué satélite y cuántos MB se bajaron.
 
-## Qué queda por verificar
+## Lo que los tests no vieron
 
-El criterio de aceptación más importante, que los rayos coincidan con los núcleos de reflectividad en una tormenta conocida, requiere abrir un caso real en el navegador. Todo lo que se puede comprobar sin navegador (lectura, tiempos, filtros, caché, degradación) está cubierto por tests contra un fichero GLM real. Lo visual lo contrastará el experto.
+Con un fichero GLM real los tests pasaban. Al abrir un caso real en el navegador la capa salía vacía, con el aviso "sin datos". La red y el CORS estaban bien (180 ficheros listados). El problema era más sutil: en la mayoría de ficheros, `jsfive` devolvía **cero atributos** para la variable del tiempo. Sin `scale_factor`, `add_offset` ni `_Unsigned`, los enteros de 16 bits se decodificaban crudos y los rayos salían a horas de distancia del escaneo, así que el filtro temporal los descartaba todos. El fichero que usamos de fixture sí traía los atributos, por eso no lo vimos.
+
+La solución es usar la codificación documentada de GLM como valor por defecto cuando faltan los atributos, dejando que los del fichero ganen cuando existen. Añadimos como regresión uno de los ficheros reales que fallaban. Es un buen recordatorio: un fixture que funciona no demuestra que la librería funcione con todos los ficheros del mismo producto.
+
+## El resultado
+
+Con el volumen NEXRAD de Key West del 26 de julio de 2026, los rayos se concentran sobre los núcleos de reflectividad más fuertes cerca de Naples y Fort Myers, que era el criterio de aceptación. Aparece además un grupo aislado al este, sobre un eco menor.
+
+![PPI de KBYX con rayos GLM y la columna de barbas VAD](img/ppi-barbas-vad-y-rayos-glm.png)
 
 Siguiente: imagen satelital GOES a la hora del escaneo.
 

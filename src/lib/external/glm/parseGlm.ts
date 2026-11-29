@@ -3,6 +3,14 @@ import { openNetcdf4 } from '$lib/parsers/netcdf4';
 /** Seconds from the GLM epoch (2000-01-01 12:00:00 UTC) to the Unix epoch, in ms. */
 const GLM_EPOCH_MS = Date.UTC(2000, 0, 1, 12, 0, 0);
 
+/** GLM L2 time-offset packing (uint16, 25 s span from -5 s), per the GOES-R PUG. Used when the
+ * reader returns no attributes for the variable. */
+export const GLM_TIME_OFFSET_ATTRS = {
+	_Unsigned: 'true',
+	scale_factor: [0.00038147560553625226],
+	add_offset: [-5]
+};
+
 export interface Flash {
 	lat: number;
 	lon: number;
@@ -21,7 +29,7 @@ export async function parseGlmFlashes(bytes: Uint8Array): Promise<Flash[]> {
 	const nc = await openNetcdf4(bytes);
 	const lat = nc.variable('flash_lat');
 	const lon = nc.variable('flash_lon');
-	const off = nc.variable('flash_time_offset_of_first_event');
+	const off = nc.variable('flash_time_offset_of_first_event', GLM_TIME_OFFSET_ATTRS);
 	const q = nc.variable('flash_quality_flag');
 	const productTime = nc.scalar('product_time');
 	if (!lat || !lon || !off || Number.isNaN(productTime)) {

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { parseGlmFlashes, filterFlashes } from './parseGlm';
+import { parseGlmFlashes, filterFlashes, GLM_TIME_OFFSET_ATTRS } from './parseGlm';
 import { decodeValues } from '$lib/parsers/netcdf4';
 
 const FIXTURE =
@@ -19,6 +19,20 @@ describe('decodeValues', () => {
 		expect(out[0]).toBeNaN();
 		expect(out[1]).toBe(45);
 		expect(out[2]).toBe(32768 * 0.5 - 5);
+	});
+});
+
+describe('GLM_TIME_OFFSET_ATTRS fallback', () => {
+	it('decodes raw int16 offsets (no file attributes) into the -5..20 s range', () => {
+		// Raw values as seen on real files whose attributes jsfive did not return.
+		const raw = Int16Array.from([-32702, 0, 31741, -1]);
+		const out = decodeValues(raw, '<i2', GLM_TIME_OFFSET_ATTRS);
+		for (const v of out) {
+			expect(v).toBeGreaterThanOrEqual(-5);
+			expect(v).toBeLessThanOrEqual(20.001);
+		}
+		expect(out[1]).toBeCloseTo(-5, 6);
+		expect(out[0]).toBeCloseTo((65536 - 32702) * 0.00038147560553625226 - 5, 6);
 	});
 });
 
@@ -60,5 +74,21 @@ describe('parseGlmFlashes (real GOES-19 GLM file)', () => {
 
 	it('rejects a non-GLM file', async () => {
 		await expect(parseGlmFlashes(new Uint8Array(64))).rejects.toThrow();
+	});
+});
+
+describe('parseGlmFlashes (file whose attributes jsfive does not return)', () => {
+	// Regression: on this real GOES-19 file jsfive yields no attributes for the time offsets, so
+	// raw int16 values used to decode to hours off the file's own 20 s window.
+	it('still places every flash inside the 20 s file window', async () => {
+		const name = 'OR_GLM-L2-LCFA_G19_s20262071138400_e20262071139000_c20262071139017.nc';
+		const bytes = new Uint8Array(readFileSync('test-fixtures/external/glm/' + name));
+		const flashes = await parseGlmFlashes(bytes);
+		const start = Date.UTC(2026, 6, 26, 11, 38, 40);
+		expect(flashes.length).toBeGreaterThan(0);
+		for (const f of flashes) {
+			expect(f.timeMs).toBeGreaterThan(start - 6000);
+			expect(f.timeMs).toBeLessThan(start + 26000);
+		}
 	});
 });
