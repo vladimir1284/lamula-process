@@ -667,7 +667,15 @@
 		updateVadSpacing();
 	});
 	$effect(() => {
-		vadLayer?.setStyle(makeVadBarbStyle(effectiveOverlayColor, unitSystem, vadSpacing, vadStride));
+		vadLayer?.setStyle(
+			makeVadBarbStyle(
+				effectiveOverlayColor,
+				unitSystem,
+				vadSpacing,
+				vadStride,
+				vadBarbs?.length ?? 0
+			)
+		);
 	});
 	$effect(() => {
 		drawLayer?.setVisible(showCutGuide);

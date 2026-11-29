@@ -6,6 +6,7 @@ import {
 	vadBarbEntries,
 	columnSpacingPx,
 	columnStride,
+	hiddenLevelCount,
 	COLUMN_SPACING_PX,
 	COLUMN_MIN_SPACING_PX
 } from './vadBarbs';
@@ -87,5 +88,16 @@ describe('columnStride', () => {
 		const s = columnStride(13, 64);
 		expect(s).toBeGreaterThan(1);
 		expect(Math.ceil(13 / s)).toBeLessThanOrEqual(3);
+	});
+});
+
+describe('hiddenLevelCount', () => {
+	it('is 0 when nothing is thinned', () => {
+		expect(hiddenLevelCount(13, 1)).toBe(0);
+		expect(hiddenLevelCount(0, 3)).toBe(0);
+	});
+	it('counts the levels the stride skips', () => {
+		expect(hiddenLevelCount(13, 7)).toBe(11); // rows 0 and 7 shown
+		expect(hiddenLevelCount(10, 3)).toBe(6); // rows 0,3,6,9 shown
 	});
 });

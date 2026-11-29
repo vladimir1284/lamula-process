@@ -62,6 +62,12 @@ export function columnStride(count: number, roomAbovePx: number): number {
 	return Math.max(1, Math.ceil(count / Math.max(1, fits)));
 }
 
+/** Levels left out by thinning: shown ones are rows 0, stride, 2*stride... */
+export function hiddenLevelCount(count: number, stride: number): number {
+	if (stride <= 1 || count <= 0) return 0;
+	return count - Math.ceil(count / stride);
+}
+
 export function vadBarbFeatures(entries: VadBarbEntry[], center3857: [number, number]): Feature[] {
 	return entries.map((e, i) => {
 		const f = new Feature(new Point(center3857));
@@ -107,13 +113,17 @@ export function makeVadBarbStyle(
 	base: OverlayBaseColor,
 	unitSystem: UnitSystem,
 	spacingPx: number = COLUMN_SPACING_PX,
-	stride: number = 1
+	stride: number = 1,
+	total: number = 0
 ): (feature: FeatureLike) => Style | undefined {
 	const outline = overlayOutline(base);
 	return (feature) => {
 		const row = feature.get('row') as number;
 		if (stride > 1 && row % stride !== 0) return undefined;
 		const dy = COLUMN_Y0_PX + Math.floor(row / stride) * spacingPx;
+		const hidden = hiddenLevelCount(total, stride);
+		const isTop = row === Math.floor((total - 1) / stride) * stride;
+		const label = formatAltitudeM(feature.get('heightM') as number, unitSystem, 0);
 		const spd = feature.get('speedKts') as number;
 		const dir = feature.get('directionDeg') as number;
 		return new Style({
@@ -123,7 +133,7 @@ export function makeVadBarbStyle(
 				displacement: [COLUMN_X_PX, dy]
 			}),
 			text: new Text({
-				text: formatAltitudeM(feature.get('heightM') as number, unitSystem, 0),
+				text: hidden > 0 && isTop ? `${label} (+${hidden})` : label,
 				font: '10px monospace',
 				textAlign: 'left',
 				offsetX: COLUMN_X_PX + 22,
