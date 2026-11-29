@@ -2,7 +2,12 @@ import { describe, it, expect } from 'vitest';
 import type { Channel } from '$lib/domain/types';
 import { makeScan } from '$lib/render/scanFixtures';
 import { computeVadProfile, binVadLevels } from '$lib/products/vadProfile';
-import { vadBarbEntries } from './vadBarbs';
+import {
+	vadBarbEntries,
+	columnSpacingPx,
+	COLUMN_SPACING_PX,
+	COLUMN_MIN_SPACING_PX
+} from './vadBarbs';
 
 const DEG = Math.PI / 180;
 
@@ -49,5 +54,23 @@ describe('vadBarbEntries', () => {
 
 	it('yields nothing for an empty profile', () => {
 		expect(vadBarbEntries([])).toEqual([]);
+	});
+});
+
+describe('columnSpacingPx', () => {
+	it('keeps full spacing when there is room', () => {
+		expect(columnSpacingPx(10, 1000)).toBe(COLUMN_SPACING_PX);
+	});
+	it('squeezes the column to fit a small window', () => {
+		const s = columnSpacingPx(15, 250);
+		expect(s).toBeLessThan(COLUMN_SPACING_PX);
+		expect(s).toBeGreaterThanOrEqual(COLUMN_MIN_SPACING_PX);
+	});
+	it('never goes below the readable minimum', () => {
+		expect(columnSpacingPx(15, 40)).toBe(COLUMN_MIN_SPACING_PX);
+	});
+	it('handles a single level and a non-finite room', () => {
+		expect(columnSpacingPx(1, 10)).toBe(COLUMN_SPACING_PX);
+		expect(columnSpacingPx(5, NaN)).toBe(COLUMN_SPACING_PX);
 	});
 });

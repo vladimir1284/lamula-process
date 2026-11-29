@@ -36,6 +36,20 @@ export function vadBarbEntries(
 export const COLUMN_SPACING_PX = 24;
 export const COLUMN_X_PX = 40;
 export const COLUMN_Y0_PX = 22;
+/** Smallest spacing that keeps adjacent barbs readable; below it the column simply clips. */
+export const COLUMN_MIN_SPACING_PX = 12;
+/** Px kept free above the topmost barb so it is not glued to the map edge. */
+const COLUMN_TOP_MARGIN_PX = 14;
+
+/**
+ * Spacing that fits `count` barbs in the `roomAbovePx` between the site marker and the top of the
+ * map: full spacing when there is room, squeezed (down to a readable minimum) in small windows.
+ */
+export function columnSpacingPx(count: number, roomAbovePx: number): number {
+	if (count <= 1 || !Number.isFinite(roomAbovePx)) return COLUMN_SPACING_PX;
+	const fit = (roomAbovePx - COLUMN_Y0_PX - COLUMN_TOP_MARGIN_PX) / (count - 1);
+	return Math.max(COLUMN_MIN_SPACING_PX, Math.min(COLUMN_SPACING_PX, fit));
+}
 
 export function vadBarbFeatures(entries: VadBarbEntry[], center3857: [number, number]): Feature[] {
 	return entries.map((e, i) => {
@@ -80,12 +94,13 @@ function barbCanvas(spdKts: number, dirDeg: number, base: OverlayBaseColor): HTM
 
 export function makeVadBarbStyle(
 	base: OverlayBaseColor,
-	unitSystem: UnitSystem
+	unitSystem: UnitSystem,
+	spacingPx: number = COLUMN_SPACING_PX
 ): (feature: FeatureLike) => Style {
 	const outline = overlayOutline(base);
 	return (feature) => {
 		const row = feature.get('row') as number;
-		const dy = COLUMN_Y0_PX + row * COLUMN_SPACING_PX;
+		const dy = COLUMN_Y0_PX + row * spacingPx;
 		const spd = feature.get('speedKts') as number;
 		const dir = feature.get('directionDeg') as number;
 		return new Style({

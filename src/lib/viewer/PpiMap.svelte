@@ -38,7 +38,12 @@
 	import type { UnitSystem } from '$lib/units';
 	import { stormFeatures, stormStyle, type StormData, type StormHover } from './stormLayer';
 	import { lightningFeatures, lightningStyle, type LightningData } from './lightningLayer';
-	import { vadBarbFeatures, makeVadBarbStyle, type VadBarbEntry } from './vadBarbs';
+	import {
+		vadBarbFeatures,
+		makeVadBarbStyle,
+		columnSpacingPx,
+		type VadBarbEntry
+	} from './vadBarbs';
 
 	interface Props {
 		scan: Scan;
@@ -399,6 +404,8 @@
 		map.getView().on('change:center', reportView);
 		map.getView().on('change:resolution', reportView);
 		map.on('moveend', reportView);
+		map.on('moveend', updateVadSpacing);
+		map.on('change:size', updateVadSpacing);
 
 		// Cursor feedback for the N-S/E-W guide lines: resize-style cursor when hovering one, so a
 		// user discovers they're draggable without needing a tooltip.
@@ -641,8 +648,22 @@
 		if (data && data.flashes.length > 0) src.addFeatures(lightningFeatures($state.snapshot(data)));
 		lightningLayer.setVisible(!!data && data.flashes.length > 0);
 	});
+	// Column spacing follows the room above the site marker (changes on pan/zoom/resize).
+	let vadSpacing = $state(24);
+	function updateVadSpacing() {
+		if (!map) return;
+		const px = map.getPixelFromCoordinate(siteCenter3857(site.lon, site.lat));
+		const n = vadBarbs?.length ?? 0;
+		const next = px ? columnSpacingPx(n, px[1]) : 24;
+		if (Math.abs(next - vadSpacing) > 0.5) vadSpacing = next;
+	}
 	$effect(() => {
-		vadLayer?.setStyle(makeVadBarbStyle(effectiveOverlayColor, unitSystem));
+		void vadBarbs;
+		void site;
+		updateVadSpacing();
+	});
+	$effect(() => {
+		vadLayer?.setStyle(makeVadBarbStyle(effectiveOverlayColor, unitSystem, vadSpacing));
 	});
 	$effect(() => {
 		drawLayer?.setVisible(showCutGuide);
