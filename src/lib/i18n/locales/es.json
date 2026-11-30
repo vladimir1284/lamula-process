@@ -68,7 +68,7 @@
 		},
 		"units": {
 			"heading": "Sistema de unidades",
-			"description": "Afecta anillos de rango, ejes de corte/RHI, distancia a sitio (descarga AWS) y las lecturas de viento/lluvia al pasar el cursor. Los umbrales de paletas y las coordenadas/altura guardadas de sitio siguen en unidades métricas internamente.",
+			"description": "Afecta anillas, ejes de corte/RHI, distancia a sitio (descarga AWS) y las lecturas de viento/lluvia al pasar el cursor. Los umbrales de paletas y las coordenadas/altura guardadas de sitio siguen en unidades métricas internamente.",
 			"metric": "Métrico (km, m/s, mm)",
 			"imperial": "Imperial (mi, mph, in)"
 		},
@@ -115,14 +115,14 @@
 			"showCutGuide": "Mostrar guía de corte",
 			"showVadBarbs": "Mostrar barbas de viento VAD",
 			"overlayLines": {
-				"heading": "Anillos, radiales y cuadrícula",
+				"heading": "Anillas, radiales y cuadrícula",
 				"description": "Color y grosor compartidos por los tres; el espaciado es propio de cada uno.",
 				"color": "Color de línea",
 				"colorAuto": "Automático",
 				"colorWhite": "Blanco",
 				"colorBlack": "Negro",
 				"width": "Grosor de línea",
-				"ringsStep": "Espaciado de anillos",
+				"ringsStep": "Espaciado de anillas",
 				"radialsStep": "Espaciado de radiales",
 				"gridStepLat": "Espaciado de cuadrícula (lat)",
 				"gridStepLon": "Espaciado de cuadrícula (lon)"
@@ -204,8 +204,8 @@
 		"defineLocation": "DEFINIR UBICACIÓN",
 		"baseMapTitle": "Mapa de fondo",
 		"opacityTitle": "Opacidad",
-		"linesMenu": "Líneas",
-		"ringsTitle": "Anillos",
+		"linesMenu": "Capas",
+		"ringsTitle": "Anillas",
 		"radialsTitle": "Radiales",
 		"ringsAbbr": "AN",
 		"radialsAbbr": "RAD",

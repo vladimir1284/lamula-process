@@ -722,7 +722,7 @@
 >
 	<!-- ── TopAppBar ─────────────────────────────────────────────────────────── -->
 	<header
-		class="fixed top-0 right-0 left-0 z-50 flex h-16 items-center justify-between border-b border-outline-variant bg-surface-container px-margin-desktop"
+		class="fixed top-0 right-0 left-0 z-50 flex h-12 items-center justify-between border-b border-outline-variant bg-surface-container px-3"
 	>
 		<div class="flex items-center gap-6">
 			<h1 class="flex items-center gap-2 font-headline text-headline-md font-bold text-primary">
@@ -785,9 +785,9 @@
 
 	<!-- ── SideNavBar: product catalog (each click opens a window) ───────────── -->
 	<aside
-		class={`fixed top-0 left-0 z-40 flex h-full flex-col overflow-y-auto border-r border-outline-variant bg-surface-container-low pt-16 transition-[width] ${sidebarCollapsed ? 'w-sidebar-collapsed-width' : 'w-sidebar-width'}`}
+		class={`fixed top-0 left-0 z-40 flex h-full flex-col overflow-y-auto border-r border-outline-variant bg-surface-container-low pt-12 transition-[width] ${sidebarCollapsed ? 'w-sidebar-collapsed-width' : 'w-sidebar-width'}`}
 	>
-		<div class={sidebarCollapsed ? 'space-y-5 px-2 py-4' : 'space-y-5 p-4'}>
+		<div class={sidebarCollapsed ? 'space-y-5 px-2 py-4' : 'space-y-4 p-3'}>
 			<div>
 				<div class="mb-2 flex items-center justify-between px-1">
 					{#if !sidebarCollapsed}
@@ -843,7 +843,7 @@
 
 	<!-- ── Main: window desktop ─────────────────────────────────────────────── -->
 	<main
-		class={`flex min-h-0 flex-1 flex-col pt-16 transition-[padding-left] ${sidebarCollapsed ? 'pl-sidebar-collapsed-width' : 'pl-sidebar-width'}`}
+		class={`flex min-h-0 flex-1 flex-col pt-12 transition-[padding-left] ${sidebarCollapsed ? 'pl-sidebar-collapsed-width' : 'pl-sidebar-width'}`}
 	>
 		<div class="flex min-h-0 flex-1 flex-col space-y-gutter">
 			{#if error}
@@ -907,10 +907,10 @@
 							{@const mapObs = observationById((w.payload as MapWindowPayload).observationId)}
 							<div class="flex min-w-0 flex-1 items-center gap-3 overflow-hidden">
 								<div class="flex shrink-0 flex-col leading-none">
-									<span class="font-mono text-[13px] font-bold text-on-surface">
+									<span class="font-mono text-[14px] font-bold text-on-surface">
 										{mapObs ? formatUtcTimeHms(mapObs.timestamp) : '--:--:--'}
 									</span>
-									<span class="font-mono text-[9px] text-on-surface-variant">
+									<span class="font-mono text-[11px] text-on-surface-variant">
 										{mapObs ? formatUtcDateYmd(mapObs.timestamp) : ''}
 									</span>
 								</div>
@@ -1109,7 +1109,7 @@
 		title={$_('modal.scaleEditor')}
 		onclose={() => (scaleEditorKey = null)}
 	>
-		<div class="p-4">
+		<div class="p-3">
 			{#if scaleEditorKey}
 				<ScaleEditor palette={paletteForMoment(book, scaleEditorKey)} onchange={onPaletteChange} />
 			{/if}
