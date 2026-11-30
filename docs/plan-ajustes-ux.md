@@ -32,7 +32,7 @@ Pixi/OpenLayers; textos nuevos en ES y EN (`check-i18n.mjs`); sin tests visuales
 
 ## Ronda 2 — Bugs de datos y archivos
 
-**2.1 Recientes no reabre.** Causa probable (confirmar): `openFile.ts` guarda el
+**2.1 Recientes no reabre (HECHO 2026-11-30: handles persistidos en IndexedDB, `platform/handleStore.ts`; verificado tras recarga con un handle OPFS simulado, el diálogo real de permiso de Chromium no se pudo probar en headless).** Causa probable (confirmar): `openFile.ts` guarda el
 `FileSystemFileHandle` solo en un `Map` en memoria, y `config.ts` persiste solo etiqueta y fuente.
 Tras recargar no hay handle. El usuario recuerda que antes funcionaba: revisar con `git log -S`
 cuándo se perdió (candidatos: `d3899c5` menubar, `c5c051f` shell). Diseño: persistir el handle

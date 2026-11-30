@@ -82,7 +82,7 @@ async function resolveRecentFile(entry: RecentFileEntry): Promise<Picked> {
 		const { bytes } = await fetchVolumeScanBytes(entry.s3Key);
 		return { fileName: entry.label, bytes, source: 'aws', s3Key: entry.s3Key };
 	}
-	const handle = getRememberedFileHandle(entry.label);
+	const handle = await getRememberedFileHandle(entry.label);
 	if (!handle) {
 		// i18n-ignore: raw technical detail, shown collapsed behind a translated generic message
 		throw new Error(`No se pudo reabrir "${entry.label}" automáticamente -- usa "Abrir archivo".`);
