@@ -47,7 +47,8 @@ export function ringFeatures(opts: RingOptions): Feature[] {
  * rings/radials/grid) instead of a fixed white. */
 export function makeRingStyle(
 	base: OverlayBaseColor,
-	widthPx: number
+	widthPx: number,
+	dashed = false
 ): (feature: FeatureLike) => Style {
 	const outline = overlayOutline(base);
 	return (feature) => {
@@ -64,7 +65,11 @@ export function makeRingStyle(
 			});
 		}
 		return new Style({
-			stroke: new Stroke({ color: overlayRgba(base, 0.35), width: widthPx })
+			stroke: new Stroke({
+				color: overlayRgba(base, 0.35),
+				width: widthPx,
+				lineDash: dashed ? [6, 4] : undefined
+			})
 		});
 	};
 }

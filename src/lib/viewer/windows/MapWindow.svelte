@@ -73,6 +73,9 @@
 		 * `platform/settingsStore.ts`'s `overlayLineColor`/`overlayLineWidthPx`/etc. */
 		overlayLineColor: OverlayLineColor;
 		overlayLineWidthPx: number;
+		ringsDashed: boolean;
+		radialsDashed: boolean;
+		gridDashed: boolean;
 		ringsStepKm: number;
 		radialsStepDeg: number;
 		gridStepLatDeg: number;
@@ -104,6 +107,9 @@
 		imageSmoothing,
 		overlayLineColor,
 		overlayLineWidthPx,
+		ringsDashed,
+		radialsDashed,
+		gridDashed,
 		ringsStepKm,
 		radialsStepDeg,
 		gridStepLatDeg,
@@ -707,6 +713,9 @@
 							satelliteOpacity={payload.satelliteOpacity}
 							{overlayLineColor}
 							{overlayLineWidthPx}
+							{ringsDashed}
+							{radialsDashed}
+							{gridDashed}
 							{ringsStepKm}
 							{radialsStepDeg}
 							{gridStepLatDeg}

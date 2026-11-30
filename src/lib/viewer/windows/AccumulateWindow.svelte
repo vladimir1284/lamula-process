@@ -35,6 +35,9 @@
 		 * `platform/settingsStore.ts`'s `overlayLineColor`/`overlayLineWidthPx`/etc. */
 		overlayLineColor: OverlayLineColor;
 		overlayLineWidthPx: number;
+		ringsDashed: boolean;
+		radialsDashed: boolean;
+		gridDashed: boolean;
 		ringsStepKm: number;
 		radialsStepDeg: number;
 		/** Whether the known-sites seed has been merged into this browser's site-data store --
@@ -56,6 +59,9 @@
 		effectiveSiteAltM,
 		overlayLineColor,
 		overlayLineWidthPx,
+		ringsDashed,
+		radialsDashed,
+		gridDashed,
 		ringsStepKm,
 		radialsStepDeg,
 		knownSitesLoaded,
@@ -375,6 +381,9 @@
 				showRadials={payload.showRadials}
 				{overlayLineColor}
 				{overlayLineWidthPx}
+				{ringsDashed}
+				{radialsDashed}
+				{gridDashed}
 				{ringsStepKm}
 				{radialsStepDeg}
 				showSiteMarker={payload.showSiteMarker}

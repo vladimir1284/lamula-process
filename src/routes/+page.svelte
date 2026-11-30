@@ -1009,6 +1009,9 @@
 								imageSmoothing={settings.imageSmoothing}
 								overlayLineColor={settings.overlayLineColor}
 								overlayLineWidthPx={settings.overlayLineWidthPx}
+								ringsDashed={settings.ringsDashed}
+								radialsDashed={settings.radialsDashed}
+								gridDashed={settings.gridDashed}
 								ringsStepKm={settings.ringsStepKm}
 								radialsStepDeg={settings.radialsStepDeg}
 								gridStepLatDeg={settings.gridStepLatDeg}
@@ -1037,6 +1040,9 @@
 								effectiveSiteAltM={accumEffectiveSite?.altM ?? 0}
 								overlayLineColor={settings.overlayLineColor}
 								overlayLineWidthPx={settings.overlayLineWidthPx}
+								ringsDashed={settings.ringsDashed}
+								radialsDashed={settings.radialsDashed}
+								gridDashed={settings.gridDashed}
 								ringsStepKm={settings.ringsStepKm}
 								radialsStepDeg={settings.radialsStepDeg}
 								{knownSitesLoaded}
@@ -1578,6 +1584,31 @@
 							/>
 							<span class="font-mono text-label-mono text-on-surface-variant">px</span>
 						</label>
+						<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+							<span class="font-mono text-label-mono text-on-surface-variant"
+								>{$_('settings.view.overlayLines.lineStyle')}</span
+							>
+							{#each [['ringsDashed', 'settings.view.overlayLines.rings'], ['radialsDashed', 'settings.view.overlayLines.radials'], ['gridDashed', 'settings.view.overlayLines.grid']] as [key, labelKey] (key)}
+								<label class="flex items-center gap-2">
+									<span class="font-mono text-label-mono text-on-surface-variant"
+										>{$_(labelKey)}</span
+									>
+									<select
+										class="rounded border border-outline-variant bg-surface-container-high px-2 py-1 font-mono text-label-mono text-on-surface"
+										value={settings[key as 'ringsDashed' | 'radialsDashed' | 'gridDashed']
+											? 'dashed'
+											: 'solid'}
+										onchange={(e) =>
+											updateSettings({
+												[key]: (e.currentTarget as HTMLSelectElement).value === 'dashed'
+											})}
+									>
+										<option value="solid">{$_('settings.view.overlayLines.solid')}</option>
+										<option value="dashed">{$_('settings.view.overlayLines.dashed')}</option>
+									</select>
+								</label>
+							{/each}
+						</div>
 						<div class="flex flex-wrap gap-4">
 							<label class="flex items-center gap-2">
 								<span class="font-mono text-label-mono text-on-surface-variant"

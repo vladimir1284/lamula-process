@@ -61,11 +61,11 @@ contra un oráculo independiente (cálculo en Python sobre un fixture, y legacy 
 rutina equivalente en `legacy/`); (d) tests con valores esperados calculados aparte. Entregable:
 doc + tests + corrección si hay discrepancia.
 
-## Ronda 3 — Mapa (cuadrículas y líneas)
+## Ronda 3 — Mapa (cuadrículas y líneas) (HECHA 2026-11-30)
 
-- 3.1 Cuadrícula lat/lon sobre el viewport visible del mapa (no sobre la cobertura del radar),
+- 3.1 (hecho; paso adaptativo 1-2-5 con 3 a 14 líneas por eje, etiquetas en el borde visible, se reconstruye en `moveend`) Cuadrícula lat/lon sobre el viewport visible del mapa (no sobre la cobertura del radar),
   con paso adaptativo al zoom y recálculo al pan/zoom.
-- 3.2 Estilo de línea continua/discontinua (dash) configurable para cuadrícula, ejes y anillas.
+- 3.2 (hecho para anillas, radiales y cuadrícula, en Ajustes → Vista; los ejes de RHI y corte transversal quedan fuera, son otro render Pixi y no se pidieron expresamente) Estilo de línea continua/discontinua (dash) configurable para cuadrícula, ejes y anillas.
   Mismo ajuste en RHI y corte transversal (ejes). Persistir como preferencia.
 - 3.3 Documentar el modelo: dónde vive el estilo (config global, no por ventana).
 

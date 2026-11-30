@@ -17,6 +17,7 @@
 	import Point from 'ol/geom/Point';
 	import { Style, Stroke, Circle as CircleStyle, Fill, Text } from 'ol/style';
 	import type BaseLayer from 'ol/layer/Base';
+	import { toLonLat } from 'ol/proj';
 	import 'ol/ol.css';
 
 	import { createBaseMapSources, isDarkBaseMap, type BaseMapId } from './baseMaps';
@@ -31,7 +32,7 @@
 	import { rasterToDataURL } from './radarImage';
 	import { ringFeatures, makeRingStyle, defaultRingsM } from './rings';
 	import { radialFeatures, makeRadialStyle } from './radials';
-	import { latLonGridFeatures, makeLatLonGridStyle } from './latLonGrid';
+	import { latLonGridFeatures, makeLatLonGridStyle, adaptiveStepDeg } from './latLonGrid';
 	import type { OverlayBaseColor } from './overlayLineStyle';
 	import { siteMarkerFeature, siteMarkerStyle } from './siteMarker';
 	import { readoutAt, type Readout } from './readout';
@@ -124,6 +125,11 @@
 		overlayLineColor?: OverlayLineColor;
 		/** Shared line width (px) for rings/radials/grid. Default 1. */
 		overlayLineWidthPx?: number;
+		/** Dashed (true) or continuous (false) line per overlay. Defaults: rings continuous, radials
+		 * and grid dashed. */
+		ringsDashed?: boolean;
+		radialsDashed?: boolean;
+		gridDashed?: boolean;
 		/** Spacing between range rings, km. Default 50. */
 		ringsStepKm?: number;
 		/** Spacing between azimuth radials, degrees. Default 30. */
@@ -178,6 +184,9 @@
 		showLatLonGrid = false,
 		overlayLineColor = 'auto',
 		overlayLineWidthPx = 1,
+		ringsDashed = false,
+		radialsDashed = true,
+		gridDashed = true,
 		ringsStepKm = 50,
 		radialsStepDeg = 30,
 		gridStepLatDeg = 1,
@@ -292,6 +301,40 @@
 		});
 	}
 
+	// The graticule fills the VISIBLE map (plus half a screen of margin each side so a drag doesn't
+	// reveal bare edges before 'moveend' rebuilds it), not the radar extent, and its spacing adapts
+	// to the zoom -- see latLonGrid.ts `adaptiveStepDeg`. In Web Mercator, lon depends only on x and
+	// lat only on y, so the view extent maps straight to a lon/lat box.
+	function refreshGrid() {
+		if (!map || !gridLayer) return;
+		const size = map.getSize();
+		if (!size || size[0] === 0 || size[1] === 0) return;
+		const src = gridLayer.getSource()!;
+		src.clear();
+		if (!showLatLonGrid) return;
+		const [x0, y0, x1, y1] = map.getView().calculateExtent(size);
+		const padX = (x1 - x0) / 2;
+		const padY = (y1 - y0) / 2;
+		const [minLon, minLat] = toLonLat([x0 - padX, y0 - padY]);
+		const [maxLon, maxLat] = toLonLat([x1 + padX, y1 + padY]);
+		const bounds = {
+			minLon,
+			maxLon,
+			minLat: Math.max(-85, minLat),
+			maxLat: Math.min(85, maxLat)
+		};
+		const [vMinLon, vMinLat] = toLonLat([x0, y0]);
+		const [vMaxLon, vMaxLat] = toLonLat([x1, y1]);
+		src.addFeatures(
+			latLonGridFeatures({
+				bounds,
+				labelBounds: { minLon: vMinLon, maxLon: vMaxLon, minLat: vMinLat, maxLat: vMaxLat },
+				stepLatDeg: adaptiveStepDeg(gridStepLatDeg, bounds.maxLat - bounds.minLat),
+				stepLonDeg: adaptiveStepDeg(gridStepLonDeg, bounds.maxLon - bounds.minLon)
+			})
+		);
+	}
+
 	function applyBaseMap(id: BaseMapId) {
 		if (!baseLayer || !labelsLayer) return;
 		const { base, labels } = createBaseMapSources(id);
@@ -308,19 +351,19 @@
 		radarLayer = new ImageLayer<Static>({ zIndex: 10, opacity: dataOpacity });
 		gridLayer = new VectorLayer({
 			source: new VectorSource(),
-			style: makeLatLonGridStyle(effectiveOverlayColor, overlayLineWidthPx),
+			style: makeLatLonGridStyle(effectiveOverlayColor, overlayLineWidthPx, gridDashed),
 			zIndex: 19,
 			visible: showLatLonGrid
 		});
 		ringsLayer = new VectorLayer({
 			source: new VectorSource(),
-			style: makeRingStyle(effectiveOverlayColor, overlayLineWidthPx),
+			style: makeRingStyle(effectiveOverlayColor, overlayLineWidthPx, ringsDashed),
 			zIndex: 20,
 			visible: showRings
 		});
 		radialsLayer = new VectorLayer({
 			source: new VectorSource(),
-			style: makeRadialStyle(effectiveOverlayColor, overlayLineWidthPx),
+			style: makeRadialStyle(effectiveOverlayColor, overlayLineWidthPx, radialsDashed),
 			zIndex: 21,
 			visible: showRadials
 		});
@@ -405,6 +448,7 @@
 		map.getView().on('change:center', reportView);
 		map.getView().on('change:resolution', reportView);
 		map.on('moveend', reportView);
+		map.on('moveend', refreshGrid);
 		map.on('moveend', updateVadSpacing);
 		map.on('change:size', updateVadSpacing);
 
@@ -483,8 +527,6 @@
 		const _site = site;
 		const ringsStep = ringsStepKm;
 		const radialsStep = radialsStepDeg;
-		const gridLatStep = gridStepLatDeg;
-		const gridLonStep = gridStepLonDeg;
 		if (!map || !radarLayer) return;
 
 		const token = ++renderToken;
@@ -508,21 +550,6 @@
 						ringsM: defaultRingsM(maxRangeM, ringsStep * 1000),
 						mercatorScale: scale(),
 						unitSystem
-					})
-				);
-			}
-
-			// refresh lat/lon graticule for this extent
-			if (gridLayer) {
-				const src = gridLayer.getSource()!;
-				src.clear();
-				src.addFeatures(
-					latLonGridFeatures({
-						centerLon: _site.lon,
-						centerLat: _site.lat,
-						maxRangeM,
-						stepLatDeg: gridLatStep,
-						stepLonDeg: gridLonStep
 					})
 				);
 			}
@@ -575,6 +602,10 @@
 	});
 	$effect(() => {
 		gridLayer?.setVisible(showLatLonGrid);
+		// also the preferred spacing: rebuild the graticule when either changes
+		void gridStepLatDeg;
+		void gridStepLonDeg;
+		refreshGrid();
 	});
 
 	// Re-style rings/radials/grid together whenever the shared color/width setting changes, or the
@@ -582,9 +613,9 @@
 	$effect(() => {
 		const color = effectiveOverlayColor;
 		const width = overlayLineWidthPx;
-		ringsLayer?.setStyle(makeRingStyle(color, width));
-		radialsLayer?.setStyle(makeRadialStyle(color, width));
-		gridLayer?.setStyle(makeLatLonGridStyle(color, width));
+		ringsLayer?.setStyle(makeRingStyle(color, width, ringsDashed));
+		radialsLayer?.setStyle(makeRadialStyle(color, width, radialsDashed));
+		gridLayer?.setStyle(makeLatLonGridStyle(color, width, gridDashed));
 	});
 	$effect(() => {
 		siteLayer?.setVisible(showSiteMarker);

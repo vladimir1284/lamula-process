@@ -57,7 +57,8 @@ export function radialFeatures(opts: RadialOptions): Feature[] {
  * rings/radials/grid) instead of a fixed white. */
 export function makeRadialStyle(
 	base: OverlayBaseColor,
-	widthPx: number
+	widthPx: number,
+	dashed = true
 ): (feature: FeatureLike) => Style {
 	const outline = overlayOutline(base);
 	return (feature) => {
@@ -73,7 +74,11 @@ export function makeRadialStyle(
 			});
 		}
 		return new Style({
-			stroke: new Stroke({ color: overlayRgba(base, 0.2), width: widthPx, lineDash: [2, 4] })
+			stroke: new Stroke({
+				color: overlayRgba(base, 0.2),
+				width: widthPx,
+				lineDash: dashed ? [2, 4] : undefined
+			})
 		});
 	};
 }

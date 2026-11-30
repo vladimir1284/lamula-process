@@ -25,6 +25,10 @@ export interface AppSettings {
 	overlayLineColor: OverlayLineColor;
 	/** Line width (px) for range rings, azimuth radials, and the lat/lon grid, as a group. */
 	overlayLineWidthPx: number;
+	/** Dashed (true) or continuous (false) lines, per overlay. */
+	ringsDashed: boolean;
+	radialsDashed: boolean;
+	gridDashed: boolean;
 	/** Spacing between range rings, km. */
 	ringsStepKm: number;
 	/** Spacing between azimuth radials, degrees. */
@@ -61,6 +65,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
 	showRadials: false,
 	overlayLineColor: 'auto',
 	overlayLineWidthPx: 1,
+	ringsDashed: false,
+	radialsDashed: true,
+	gridDashed: true,
 	ringsStepKm: 50,
 	radialsStepDeg: 30,
 	gridStepLatDeg: 1,
@@ -109,6 +116,14 @@ export async function loadSettings(): Promise<AppSettings> {
 				typeof parsed.overlayLineWidthPx === 'number'
 					? parsed.overlayLineWidthPx
 					: DEFAULT_SETTINGS.overlayLineWidthPx,
+			ringsDashed:
+				typeof parsed.ringsDashed === 'boolean' ? parsed.ringsDashed : DEFAULT_SETTINGS.ringsDashed,
+			radialsDashed:
+				typeof parsed.radialsDashed === 'boolean'
+					? parsed.radialsDashed
+					: DEFAULT_SETTINGS.radialsDashed,
+			gridDashed:
+				typeof parsed.gridDashed === 'boolean' ? parsed.gridDashed : DEFAULT_SETTINGS.gridDashed,
 			ringsStepKm:
 				typeof parsed.ringsStepKm === 'number' ? parsed.ringsStepKm : DEFAULT_SETTINGS.ringsStepKm,
 			radialsStepDeg:
