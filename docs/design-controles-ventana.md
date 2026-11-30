@@ -1,6 +1,7 @@
 # Diseño: barra de título fija y controles centralizados (ronda 4)
 
-Propuesta para aprobar antes de codificar. Estado: BORRADOR.
+Propuesta para aprobar antes de codificar. Estado: APROBADO 2026-11-30 con una corrección: lo "global" (menú Capas) actúa solo sobre la
+ventana activa; el estado sigue guardado por ventana. Paso 1 (menú Capas en cabecera) hecho.
 
 ## Estado actual (medido en el código)
 

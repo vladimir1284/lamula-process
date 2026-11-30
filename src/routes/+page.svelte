@@ -13,6 +13,7 @@
 	import { formatAltitudeM } from '$lib/units';
 	import { locale, setLocale, SUPPORTED_LOCALES, _, type Locale } from '$lib/i18n';
 	import { VadModal, ScaleEditor, Modal, SiteLocationEditor } from '$lib/viewer';
+	import MapLayerControls from '$lib/viewer/MapLayerControls.svelte';
 	import { computeVadProfile } from '$lib/products/vadProfile';
 	import AwsExplorer from '$lib/aws-explorer/AwsExplorer.svelte';
 	import {
@@ -60,6 +61,7 @@
 		type CanvasSize,
 		type RadarWindow,
 		type MapWindowPayload,
+		type AccumulateWindowPayload,
 		type ChartWindowPayloadBase
 	} from '$lib/windows';
 	import {
@@ -113,6 +115,29 @@
 	let scaleEditorKey = $state<string | null>(null);
 	const showScaleEditor = $derived(scaleEditorKey !== null);
 	let showSettings = $state(false);
+	let showLayersMenu = $state(false);
+
+	// Layer/base-map controls live in the header and act on the ACTIVE window only (state stays
+	// per-window in its payload). Resolved here so the menu knows what that window can show.
+	const layerTarget = $derived.by(() => {
+		const w = windowStore.focusedId ? windowStore.find(windowStore.focusedId) : undefined;
+		if (!w || w.minimized || (w.type !== 'map' && w.type !== 'accumulate')) return null;
+		const payload = w.payload as MapWindowPayload | AccumulateWindowPayload;
+		const obs = 'observationId' in payload ? observationById(payload.observationId) : null;
+		const channels = obs ? observationChannels(obs) : [];
+		const scans = channels[payload.channelIndex]?.channel.scans ?? [];
+		const maxRangeKm = scans.length
+			? Math.max(...scans.map((sc) => sc.rangeToFirstGateM + (sc.numGates - 1) * sc.gateLengthM)) /
+				1000
+			: 400;
+		return {
+			payload,
+			isNexradL2: formatIdFor(obs?.id ?? null) === 'nexrad-l2',
+			hasVelocity: channels.some((c) => c.channel.moment === 'V'),
+			maxRangeKm
+		};
+	});
+
 	let showAwsExplorer = $state(false);
 	// Compressed/expanded left panel, persisted in localStorage (same web-only pattern as
 	// windows/layoutStore.ts). Seeded false so first paint matches the common case; the stored
@@ -763,6 +788,11 @@
 	]);
 </script>
 
+<svelte:window
+	onclick={() => (showLayersMenu = false)}
+	onkeydown={(e) => e.key === 'Escape' && (showLayersMenu = false)}
+/>
+
 <div
 	class="radar-grid-bg flex h-screen flex-col overflow-hidden bg-surface-container-lowest text-on-surface"
 >
@@ -808,6 +838,31 @@
 			{/if}
 		</div>
 		<div class="flex items-center gap-3">
+			<div class="relative">
+				<button
+					class="flex h-10 items-center gap-1 rounded border border-outline-variant px-2 font-mono text-[11px] text-on-surface-variant transition-colors hover:border-primary-container hover:text-primary-container disabled:opacity-40"
+					disabled={!layerTarget}
+					onclick={(e) => {
+						e.stopPropagation();
+						showLayersMenu = !showLayersMenu;
+					}}
+					aria-haspopup="true"
+					aria-expanded={showLayersMenu}
+					title={$_('window.linesMenu')}
+				>
+					<span class="material-symbols-outlined text-[20px]">layers</span>
+					{$_('window.linesMenu')}
+				</button>
+				{#if showLayersMenu && layerTarget}
+					<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+					<div
+						class="absolute top-full right-0 z-50 mt-1 max-h-[80vh] w-64 overflow-y-auto rounded border border-outline-variant bg-surface-container-high p-3 shadow-lg"
+						onclick={(e) => e.stopPropagation()}
+					>
+						<MapLayerControls {...layerTarget} />
+					</div>
+				{/if}
+			</div>
 			<button
 				class="flex h-10 w-10 items-center justify-center rounded border border-outline-variant text-on-surface-variant transition-colors hover:border-primary-container hover:text-primary-container"
 				onclick={() => updateSettings({ themeMode: isLightTheme ? 'dark' : 'light' })}
