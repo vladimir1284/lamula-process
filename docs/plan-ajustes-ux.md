@@ -53,7 +53,7 @@ descarta el VCP: `op mode, vcp, seq, vol num`) también lo exponga.
 **2.4 Ángulo del PPI (HECHO 2026-11-30: chip `ELEV 0.5°` en la barra de título).** Mostrar elevación del sweep (ej. `0.5°`)
 junto al producto. Dato ya existe en el sweep; solo falta pintarlo.
 
-**2.5 Estadísticas: documentar y validar.** `analysis/statistics.ts` define cobertura como
+**2.5 Estadísticas (HECHO 2026-11-30 salvo validación contra salida real del legado; ver `estadisticas.md`).** `analysis/statistics.ts` define cobertura como
 celdas con valor `> threshold`. Falta: (a) documentar en `docs/` qué es cada estadística, con
 fórmulas, unidades y qué significa el umbral; (b) definir el denominador de cobertura (celdas
 válidas dentro de la región vs. todas las celdas, y si los gates sin dato cuentan); (c) validar

@@ -44,6 +44,7 @@ nav:
   - Plan de implementación: plan-implementacion.md
   - Plan de feedback de usuarios: plan-feedback.md
   - Feedback de usuarios: feedback.md
+  - Estadísticas por región: estadisticas.md
   - Estrategia de pruebas: pruebas.md
   - CI/CD: ci-cd.md
   - reference/screenshots: reference/screenshots.md

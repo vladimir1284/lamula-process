@@ -1,5 +1,5 @@
 import type { Scan, MomentType } from '$lib/domain/types';
-import { CELL_FLAG_OK } from '$lib/domain/cells';
+import { CELL_FLAG_OK, cellFlagCode } from '$lib/domain/cells';
 import { toLinear, fromLinear, isReflectivity } from '$lib/products/measure';
 import { regionContains, type Region } from './region';
 
@@ -20,19 +20,27 @@ import { regionContains, type Region } from './region';
  * usual convention).
  */
 
+// Cells with no usable echo ("sin eco") that still count in the region: legacy `ProcessArea` counts
+// every cell whose code is <= MaxCode, and no-echo (code 0) is one of them; only NODATA (> MaxCode)
+// is skipped. Our flags: 'below-threshold' (NEXRAD L2) and 'no-data' (Rainbow5/.obs/IDEAM decode
+// their raw=0 "no echo" sentinel to it, and derived products reuse it) both mean "inside the scan
+// but nothing detected". 'range-folded' has no value and stays out, like legacy special codes.
+const CELL_FLAG_BELOW_THRESHOLD = cellFlagCode('below-threshold');
+const CELL_FLAG_NO_DATA = cellFlagCode('no-data');
+
 export interface RegionStats {
 	region: string;
 	unit: string;
 	threshold: number;
-	/** Valid (ok) cells inside the region. */
+	/** Cells inside the region that are inside the scan: cells with a value plus no-echo cells. */
 	count: number;
-	/** True ground area of those cells (km²). */
+	/** True ground area of those cells (km²): the part of the region the scan covers. */
 	areaKm2: number;
-	/** Percent of valid cells above the threshold. */
+	/** Percent of `count` cells above the threshold (no-echo cells are in the denominator). */
 	coatingPct: number;
 	max: number | null;
 	min: number | null;
-	/** Mean over all valid cells (linear space for reflectivity). */
+	/** Mean over all `count` cells (linear space for reflectivity; no-echo cells contribute 0). */
 	meanAll: number | null;
 	/** Mean over above-threshold cells only. */
 	meanCovered: number | null;
@@ -40,7 +48,7 @@ export interface RegionStats {
 	median: number | null;
 	/** Σ(cellArea·linearValue) over above-threshold cells, in millions of m³. */
 	volumeMm3: number | null;
-	/** Sample standard deviation of valid native values. */
+	/** Sample standard deviation of the native values of cells that have one (no-echo excluded). */
 	stdDev: number | null;
 }
 
@@ -59,6 +67,7 @@ export function computeStatistics(scan: Scan, opts: StatisticsOptions): RegionSt
 	const refl = isReflectivity(moment);
 
 	let count = 0;
+	let valued = 0; // cells with an actual value (count minus no-echo cells)
 	let sumL = 0;
 	let areaSumM2 = 0;
 	let max = -Infinity;
@@ -79,17 +88,21 @@ export function computeStatistics(scan: Scan, opts: StatisticsOptions): RegionSt
 		const cosAz = Math.cos(azMid);
 		for (let g = 0; g < scan.numGates; g++) {
 			const idx = a * scan.numGates + g;
-			if (scan.cells.flags[idx] !== CELL_FLAG_OK) continue;
+			const flag = scan.cells.flags[idx];
+			const hasValue = flag === CELL_FLAG_OK;
+			if (!hasValue && flag !== CELL_FLAG_BELOW_THRESHOLD && flag !== CELL_FLAG_NO_DATA) continue;
 			const range = scan.rangeToFirstGateM + g * scan.gateLengthM;
 			const x = range * sinAz;
 			const y = range * cosAz;
 			if (!regionContains(region, x, y)) continue;
-			const v = scan.cells.values[idx];
 			const areaM2 = Math.max(0, range) * scan.gateLengthM * dAz;
-			const L = toLinear(v, moment);
 			count++;
-			sumL += L;
 			areaSumM2 += areaM2;
+			if (!hasValue) continue; // no echo: counts toward count/area/coverage, adds 0 to the sum
+			const v = scan.cells.values[idx];
+			const L = toLinear(v, moment);
+			valued++;
+			sumL += L;
 			sumNative += v;
 			sumNativeSq += v * v;
 			if (v > max) max = v;
@@ -103,7 +116,7 @@ export function computeStatistics(scan: Scan, opts: StatisticsOptions): RegionSt
 		}
 	}
 
-	const meanAll = count > 0 ? (refl ? fromLinear(sumL / count, moment) : sumL / count) : null;
+	const meanAll = valued > 0 ? (refl ? fromLinear(sumL / count, moment) : sumL / count) : null;
 	const meanCovered =
 		tagged > 0 ? (refl ? fromLinear(tagSumL / tagged, moment) : tagSumL / tagged) : null;
 
@@ -116,10 +129,10 @@ export function computeStatistics(scan: Scan, opts: StatisticsOptions): RegionSt
 	}
 
 	let stdDev: number | null = null;
-	if (count > 1) {
-		const variance = (sumNativeSq - (sumNative * sumNative) / count) / (count - 1);
+	if (valued > 1) {
+		const variance = (sumNativeSq - (sumNative * sumNative) / valued) / (valued - 1);
 		stdDev = Math.sqrt(Math.max(0, variance));
-	} else if (count === 1) {
+	} else if (valued === 1) {
 		stdDev = 0;
 	}
 
@@ -130,8 +143,8 @@ export function computeStatistics(scan: Scan, opts: StatisticsOptions): RegionSt
 		count,
 		areaKm2: areaSumM2 / 1e6,
 		coatingPct: count > 0 ? (100 * tagged) / count : 0,
-		max: count > 0 ? max : null,
-		min: count > 0 ? min : null,
+		max: valued > 0 ? max : null,
+		min: valued > 0 ? min : null,
 		meanAll,
 		meanCovered,
 		median,

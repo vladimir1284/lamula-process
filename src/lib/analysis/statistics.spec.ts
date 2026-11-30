@@ -53,9 +53,11 @@ describe('computeStatistics', () => {
 			maxYM: 3000
 		};
 		const s = computeStatistics(scan, { region, moment: 'dBZ', unit: 'dBZ', threshold: 0 });
-		expect(s.count).toBe(2);
-		// (Z20 + Z40)/2 = 5050 → 10·log10 ≈ 37.03 dBZ, not (20+40)/2 = 30
-		expect(s.meanAll).toBeCloseTo(37.03, 2);
+		// the two 'no-data' cells at gate 0 are no-echo cells inside the scan: they count (legacy)
+		expect(s.count).toBe(4);
+		// Σ Z = 100 + 10000 over count 4 = 2525 → 10·log10 ≈ 34.02 dBZ (a plain mean of valued
+		// cells would be 37.03, a dB mean 30)
+		expect(s.meanAll).toBeCloseTo(34.02, 2);
 		expect(s.median).toBe(30); // median of native [20,40]
 	});
 
@@ -77,5 +79,54 @@ describe('computeStatistics', () => {
 		// gate 0 (range 0) all four + gate 1 all four = 8 cells; 2 above 20 → 25%
 		expect(s.count).toBe(8);
 		expect(s.coatingPct).toBe(25);
+	});
+
+	it('no-echo cells stay in the denominator and range-folded cells stay out (legacy Report.pas)', () => {
+		const scan = makeScan({
+			numRays: 4,
+			numGates: 2,
+			gateLengthM: 1000,
+			angleDeg: 0,
+			fill: () => 0
+		});
+		for (let ray = 0; ray < 4; ray++) setCell(scan.cells, ray, 0, 0, 'below-threshold');
+		setCell(scan.cells, 0, 1, 30, 'ok');
+		setCell(scan.cells, 1, 1, 30, 'ok');
+		setCell(scan.cells, 2, 1, 0, 'below-threshold');
+		setCell(scan.cells, 3, 1, 0, 'range-folded');
+		const region: Region = { kind: 'circle', name: 'r', cxM: 0, cyM: 0, radiusM: 1500 };
+		const s = computeStatistics(scan, { region, moment: 'dBZ', unit: 'dBZ', threshold: 20 });
+
+		// 4 gate-0 no-echo + 3 gate-1 cells (range-folded one excluded) = 7; 2 above 20
+		expect(s.count).toBe(7);
+		expect(s.coatingPct).toBeCloseTo((100 * 2) / 7, 6);
+		// area = 3 gate-1 cells (gate 0 has range 0 so no area): the no-echo one counts too
+		const perCellKm2 = (1000 * 1000 * (Math.PI / 2)) / 1e6;
+		expect(s.areaKm2).toBeCloseTo(3 * perCellKm2, 4);
+		// Σ Z = 2·1000 over count 7 → 10·log10(285.714) ≈ 24.56; covered mean is just 30
+		expect(s.meanAll).toBeCloseTo(24.5593, 3);
+		expect(s.meanCovered).toBeCloseTo(30, 6);
+		// min/max/stdDev only see the two real values
+		expect(s.min).toBe(30);
+		expect(s.max).toBe(30);
+		expect(s.stdDev).toBeCloseTo(0, 6);
+	});
+
+	it('a region with only no-echo cells has 0% coverage and no mean', () => {
+		const scan = makeScan({
+			numRays: 4,
+			numGates: 2,
+			gateLengthM: 1000,
+			angleDeg: 0,
+			fill: () => 0
+		});
+		for (let ray = 0; ray < 4; ray++)
+			for (let g = 0; g < 2; g++) setCell(scan.cells, ray, g, 0, 'below-threshold');
+		const region: Region = { kind: 'circle', name: 'r', cxM: 0, cyM: 0, radiusM: 1500 };
+		const s = computeStatistics(scan, { region, moment: 'dBZ', unit: 'dBZ', threshold: 20 });
+		expect(s.count).toBe(8);
+		expect(s.coatingPct).toBe(0);
+		expect(s.meanAll).toBeNull();
+		expect(s.max).toBeNull();
 	});
 });
