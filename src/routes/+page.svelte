@@ -925,6 +925,14 @@
 								>
 									{$_(catalogLabel((w.payload as MapWindowPayload).product))}
 								</span>
+								{#if ['PPI', 'RAIN', 'WIND_SPEED'].includes((w.payload as MapWindowPayload).product)}
+									<span class="flex shrink-0 items-center gap-1 font-mono text-[11px]">
+										<span class="text-on-surface-variant">{$_('window.elevLabel')}</span>
+										<span class="text-primary-container"
+											>{(w.payload as MapWindowPayload).elevationDeg.toFixed(1)}°</span
+										>
+									</span>
+								{/if}
 								{#if mapObs?.design}
 									<span class="flex shrink-0 items-center gap-1 font-mono text-[10px]">
 										<span class="text-on-surface-variant">{$_('window.vcpLabel')}</span>

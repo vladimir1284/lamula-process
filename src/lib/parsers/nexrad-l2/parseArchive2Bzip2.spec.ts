@@ -44,7 +44,7 @@ describe('parseNexradL2 (real KBYX bzip2-compressed Archive II fixture)', () => 
 		const obs = await parseNexradL2(new Uint8Array(readFileSync(FIXTURE)));
 
 		expect(obs.site.code).toBe('KBYX');
-		expect(obs.design).toBe('AR2V0006.882');
+		expect(obs.design).toBe('215');
 		expect(obs.timestamp).toBe('2026-07-26T11:39:48.650Z');
 
 		const ref = channel(obs, 'dBZ').scans[0];

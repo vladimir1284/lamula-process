@@ -36,6 +36,13 @@ export function parseDataHeaderBlock(buf: Uint8Array, msgHeaderOff: number): Dat
 	return { azimuthNumber, azimuthAngleDeg, elevationNumber, elevationAngleDeg, blocks };
 }
 
+// RVOL (Volume Data Constant) block: 4-byte tag, 2-byte block size, then version, lat/lon, site
+// heights, and five float32 calibration/power constants, ending with the uint16 Volume Coverage
+// Pattern number at byte 40 (ICD 2620002 Table XVII-E).
+export function readVolumeCoveragePattern(buf: Uint8Array, blockOff: number): number {
+	return new DataView(buf.buffer, buf.byteOffset, buf.byteLength).getUint16(blockOff + 40);
+}
+
 export interface MomentBlock {
 	numGates: number;
 	// Both read directly as meters (standard convention in public NEXRAD L2 decoders); not

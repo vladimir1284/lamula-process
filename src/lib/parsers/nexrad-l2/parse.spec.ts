@@ -41,7 +41,7 @@ describe('parseNexradL2 (real KMLB Archive II fixture)', () => {
 		const obs = await parseNexradL2(new Uint8Array(readFileSync(FIXTURE)));
 
 		expect(obs.site.code).toBe('KMLB');
-		expect(obs.design).toBe('AR2V0006.157');
+		expect(obs.design).toBe('212');
 		expect(obs.timestamp).toBe('2012-10-26T12:12:14.000Z');
 		expect(obs.movements).toHaveLength(1);
 		expect(obs.movements[0].kind).toBe('PPI');

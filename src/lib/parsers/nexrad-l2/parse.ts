@@ -3,7 +3,7 @@ import { isGzipMagic } from '../sniff';
 import { inflateGzip } from './gunzip';
 import { isArchive2Bzip2Compressed, inflateArchive2Bzip2 } from './archive2Bzip2';
 import { parseVolumeHeader, walkMessages } from './messages';
-import { parseDataHeaderBlock, decodeMomentBlock } from './message31';
+import { parseDataHeaderBlock, decodeMomentBlock, readVolumeCoveragePattern } from './message31';
 
 // ICD Table II note 2: "1 January 1970 00:00 GMT = 1 Modified Julian Date", i.e. day 1 is
 // 1970-01-01 -- confirmed against real fixtures in docs/formatos.md.
@@ -51,6 +51,7 @@ export async function parseNexradL2(bytes: Uint8Array): Promise<Observation> {
 	const finishedScans = new Map<MomentType, Scan[]>();
 	const openScans = new Map<MomentType, OpenScan>();
 	let currentElevation: number | null = null;
+	let vcp: number | null = null;
 
 	function flushOpenCut(): void {
 		for (const [moment, open] of openScans) {
@@ -93,6 +94,9 @@ export async function parseNexradL2(bytes: Uint8Array): Promise<Observation> {
 			flushOpenCut();
 		}
 		currentElevation = dhb.elevationNumber;
+
+		const rvolOff = dhb.blocks.get('RVOL');
+		if (vcp === null && rvolOff !== undefined) vcp = readVolumeCoveragePattern(buf, rvolOff);
 
 		for (const [tag, blockOff] of dhb.blocks) {
 			if (tag[0] !== 'D') continue; // 'R'-prefixed blocks (RVOL/RELV/RRAD) are constants, not gate data
@@ -141,7 +145,8 @@ export async function parseNexradL2(bytes: Uint8Array): Promise<Observation> {
 		id: `${volumeHeader.site}_${timestamp}`,
 		site: { name: volumeHeader.site, code: volumeHeader.site },
 		timestamp,
-		design: volumeHeader.tapeId,
+		// The volume header's tape ID (e.g. "AR2312.122") is a file label, not a scan strategy.
+		design: vcp !== null && vcp > 0 ? String(vcp) : volumeHeader.tapeId,
 		movements: [{ id: 0, kind: 'PPI', channels }]
 	};
 }

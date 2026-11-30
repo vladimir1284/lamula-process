@@ -155,6 +155,11 @@ rompe el parseo (el stride fijo de 2432 B lo atraviesa igual) pero la causa
 no está confirmada. Qué significa exactamente "0006" en `AR2V0006` — no
 está en el ICD 2620002P (ese documento no cubre el wrapper de archivo).
 
+**VCP (2026-11-30):** `Observation.design` ya no usa el tape ID del Volume Header (`AR2V0006.xxx`,
+etiqueta de archivo, no estrategia de escaneo). Se lee del bloque `RVOL` de los mensajes 31:
+uint16 en el byte 40 del bloque (ICD 2620002P, Tabla XVII-E). Verificado contra los fixtures reales:
+KMLB 2012-10-26 = 212, KBYX 2026-07-26 = 215. Si el RVOL falta o vale 0 se cae al tape ID.
+
 **Validación cruzada de geometría de gates contra Level III (2026-07-26):**
 motivada por duda de que la distancia/gate no se estuviera leyendo bien.
 Con el bug de bzip2 arriba corregido, se descargó también Level III
