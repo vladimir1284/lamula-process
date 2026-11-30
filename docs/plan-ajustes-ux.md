@@ -85,6 +85,7 @@ cuadrícula, anillas, estilo de línea, mostrar/ocultar barras, recientes, ajust
 **Por tipo de producto** = escala y paleta (todos los de reflectividad/velocidad), VAD (solo
 velocidad), eje y rango (RHI/corte), región y umbral (estadísticas), niveles de viento (capas).
 Entregable: tabla control × ámbito (global / ventana / tipo de producto) y mockup, para aprobar.
+Borrador entregado en `docs/design-controles-ventana.md` (2026-11-30), pendiente de aprobación.
 
 ## Ronda 5 — Preferencias de mapa globales
 
