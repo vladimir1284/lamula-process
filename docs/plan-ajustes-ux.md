@@ -22,13 +22,13 @@ Pixi/OpenLayers; textos nuevos en ES y EN (`check-i18n.mjs`); sin tests visuales
 
 ## Ronda 1 — Triviales y textos (HECHA 2026-11-30)
 
-| # | Cambio | Notas |
-|---|--------|-------|
-| 1.1 | Tooltip "Líneas" → "Capas" | clave i18n del botón de capas |
-| 1.2 | "anillos de rango" → "anillas" | grep en `src/lib/i18n` y docs; solo ES |
-| 1.3 | Borde de 1px en el exterior de las ventanas | token de color en `layout.css` |
-| 1.4 | Reducir márgenes del navbar y de ventanas (p. ej. Configuración) | revisar padding en `Window.svelte` y paneles |
-| 1.5 | Subir un poco el font de la fecha en la barra de título de la ventana | 9px → 11px (fecha), 13px → 14px (hora) |
+| #   | Cambio                                                                | Notas                                        |
+| --- | --------------------------------------------------------------------- | -------------------------------------------- |
+| 1.1 | Tooltip "Líneas" → "Capas"                                            | clave i18n del botón de capas                |
+| 1.2 | "anillos de rango" → "anillas"                                        | grep en `src/lib/i18n` y docs; solo ES       |
+| 1.3 | Borde de 1px en el exterior de las ventanas                           | token de color en `layout.css`               |
+| 1.4 | Reducir márgenes del navbar y de ventanas (p. ej. Configuración)      | revisar padding en `Window.svelte` y paneles |
+| 1.5 | Subir un poco el font de la fecha en la barra de título de la ventana | 9px → 11px (fecha), 13px → 14px (hora)       |
 
 ## Ronda 2 — Bugs de datos y archivos
 
@@ -115,7 +115,8 @@ lo reporta de un tercero). Tokens implicados en `html.light` de `layout.css`:
 Los textos que usan `text-primary-container` sobre superficies claras o grises (p. ej. chips de
 VCP y nombre de radar) son los sospechosos. Auditar la UI con una herramienta (axe/Lighthouse y
 contraste manual de los tokens). Corregir tokens, no parches sueltos. Esperar a que la ronda 1 y 4 cierren
-para no auditar dos veces. 
+para no auditar dos veces.
+
 ## Ronda 8 — Features nuevas
 
 **8.1 Viento en superficie y por niveles de presión**, controlable desde el menú de capas de
