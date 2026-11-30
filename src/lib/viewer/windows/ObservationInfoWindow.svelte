@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { ScanPick } from './scanPick';
 	import type { ObservationEntry } from '$lib/pipeline/observationMachine';
 	import {
 		windowStore,
@@ -16,9 +17,11 @@
 		activeObservationId: string | null;
 		onSelect: (id: string) => void;
 		onClose: (id: string) => void;
+		/** Click on a row of the scan table: show that sweep in a PPI window (see `+page.svelte`). */
+		onPickScan: (pick: ScanPick) => void;
 	}
 
-	let { observations, activeObservationId, onSelect, onClose }: Props = $props();
+	let { observations, activeObservationId, onSelect, onClose, onPickScan }: Props = $props();
 
 	const active = $derived(
 		observations.find((e) => e.observation.id === activeObservationId) ??
@@ -35,6 +38,8 @@
 
 	interface MovementRow {
 		key: string;
+		movementId: number;
+		channelId: number;
 		kind: string;
 		moment: string;
 		angleDeg: number;
@@ -50,6 +55,8 @@
 				for (const scan of channel.scans) {
 					rows.push({
 						key: `${movement.id}-${channel.id}-${scan.id}`,
+						movementId: movement.id,
+						channelId: channel.id,
 						kind: movement.kind,
 						moment: channel.moment,
 						angleDeg: scan.angleDeg,
@@ -199,7 +206,18 @@
 						</thead>
 						<tbody>
 							{#each movementRows as row, i (row.key)}
-								<tr class="border-b border-outline-variant/30">
+								<tr
+									class="cursor-pointer border-b border-outline-variant/30 hover:bg-surface-variant/40"
+									title={$_('observationInfo.pickScanTitle')}
+									onclick={() =>
+										active &&
+										onPickScan({
+											observationId: active.observation.id,
+											movementId: row.movementId,
+											channelId: row.channelId,
+											angleDeg: row.angleDeg
+										})}
+								>
 									<td class="py-1 pr-2">{i + 1}</td>
 									<td class="py-1 pr-2">{row.kind}</td>
 									<td class="py-1 pr-2">{row.moment}</td>

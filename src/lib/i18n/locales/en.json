@@ -291,6 +291,7 @@
 		"coordinates": "Coordinates",
 		"design": "VCP",
 		"movements": "Scans",
+		"pickScanTitle": "Click to show this sweep in a PPI window",
 		"movementsNo": "No.",
 		"movementsType": "Type",
 		"movementsChannel": "Channel",

@@ -40,17 +40,17 @@ en IndexedDB (clave = ruta/etiqueta) y al reabrir pedir permiso con `requestPerm
 AWS se reabre por clave S3 (ya funciona). Probar: abrir, recargar, reabrir desde Archivo →
 Recientes.
 
-**2.2 Click en sweep abre ventana nueva.** Debe cargar ese PPI en la ventana activa. Buscar el
+**2.2 Click en sweep (HECHO 2026-11-30; verificado en navegador con KBYX).** Debe cargar ese PPI en la ventana activa. Buscar el
 handler en la lista de sweeps (`+page.svelte` / panel de descriptor). Probar con 2 ventanas.
 
-**2.3 VCP de KBYX muestra `AR2312.122`.** Confirmado: `nexrad-l2/parse.ts:144` asigna
+**2.3 VCP (HECHO 2026-11-30: KMLB=212, KBYX=215).** Confirmado: `nexrad-l2/parse.ts:144` asigna
 `design: volumeHeader.tapeId`, que es el nombre de archivo de cinta, no el VCP. El VCP real viene
 en el mensaje tipo 31 (campo `vcp` del bloque RVOL/volumen, o en mensaje 5) y debe mostrarse como
 número (p. ej. `212`, `35`). Probar con fixtures KMLB en `test-fixtures/observations/nexrad-l2`
 y comparar con el decoder de referencia `l2_probe_py3.py`. Revisar que L3 (`level3.ts:411`
 descarta el VCP: `op mode, vcp, seq, vol num`) también lo exponga.
 
-**2.4 Ángulo del PPI en la barra de la ventana.** Mostrar elevación del sweep (ej. `0.5°`)
+**2.4 Ángulo del PPI (HECHO 2026-11-30: chip `ELEV 0.5°` en la barra de título).** Mostrar elevación del sweep (ej. `0.5°`)
 junto al producto. Dato ya existe en el sweep; solo falta pintarlo.
 
 **2.5 Estadísticas: documentar y validar.** `analysis/statistics.ts` define cobertura como

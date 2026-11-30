@@ -23,6 +23,7 @@
 	} from '$lib/feedback';
 	import { MenuBar, type MenuDef, type MenuItem } from '$lib/nav';
 	import { loadConfig, type RecentFileEntry } from '$lib/platform';
+	import type { ScanPick } from '$lib/viewer/windows/scanPick';
 	import {
 		siteKey,
 		getSiteLocation,
@@ -498,6 +499,51 @@
 	function formatUtcDateYmd(ts: string): string {
 		const d = new Date(ts);
 		return isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10);
+	}
+
+	// Click on a row of the observation-info scan table: reuse the topmost open elevation-based map
+	// window of that observation (PPI/rain/wind) instead of spawning a new one; open a PPI window
+	// only when none exists. Not `focusedMap` -- clicking the info window itself took the focus.
+	function pickScan(pick: ScanPick) {
+		const obs = observationById(pick.observationId);
+		if (!obs) return;
+		const ref = channelsFor(obs).find(
+			(r) => r.movement.id === pick.movementId && r.channel.id === pick.channelId
+		);
+		if (!ref) return;
+		const target = windowStore.windows
+			.filter((w) => {
+				if (w.type !== 'map' || w.minimized) return false;
+				const p = w.payload as MapWindowPayload;
+				return (
+					p.observationId === pick.observationId &&
+					(p.product === 'PPI' || p.product === 'RAIN' || p.product === 'WIND_SPEED')
+				);
+			})
+			.sort((a, b) => b.z - a.z)[0];
+		if (target) {
+			windowStore.setPayload(target.id, { channelIndex: ref.index, elevationDeg: pick.angleDeg });
+			windowStore.focus(target.id);
+			return;
+		}
+		windowStore.open('map', {
+			title: `${$_(catalogLabel('PPI'))} · ${obs.site.name} · ${formatUtcTimeShort(obs.timestamp)}`,
+			payload: {
+				...defaultMapPayload('PPI', pick.observationId, {
+					baseMap: settings.baseMap,
+					showRings: settings.showRings,
+					showRadials: settings.showRadials,
+					showScale: settings.showScale,
+					showSiteMarker: settings.showSiteMarker,
+					showCutGuide: settings.showCutGuide,
+					showVadBarbs: settings.showVadBarbs,
+					zrA: settings.zrA,
+					zrB: settings.zrB
+				}),
+				channelIndex: ref.index,
+				elevationDeg: pick.angleDeg
+			}
+		});
 	}
 
 	function launchCatalogItem(id: CatalogProductKind) {
@@ -1071,6 +1117,7 @@
 								{activeObservationId}
 								onSelect={(id) => send({ type: 'SELECT_OBSERVATION', id })}
 								onClose={(id) => send({ type: 'CLOSE_OBSERVATION', id })}
+								onPickScan={pickScan}
 							/>
 						{/if}
 					{/snippet}
