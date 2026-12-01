@@ -72,7 +72,7 @@ doc + tests + corrección si hay discrepancia.
 Dependencia: 3.2 se apoya en la ronda 5 (preferencias globales) para persistir, pero puede
 entregarse antes con valor por defecto.
 
-## Ronda 4 — Barra superior y controles centralizados (rediseño)
+## Ronda 4 — Barra superior y controles centralizados (rediseño) (HECHA 2026-12-01)
 
 - 4.1 Dejar la barra de título de la ventana como única fija. Barras de escala, sidebar, capas,
   columna VAD, etc. ocultables, con interruptores en la barra de título.

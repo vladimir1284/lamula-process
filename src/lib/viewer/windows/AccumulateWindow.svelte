@@ -19,7 +19,12 @@
 		buildExportFilename
 	} from '$lib/viewer';
 	import type { Readout } from '$lib/viewer/readout';
-	import { windowStore, type RadarWindow, type AccumulateWindowPayload } from '$lib/windows';
+	import {
+		windowStore,
+		isPanelHidden,
+		type RadarWindow,
+		type AccumulateWindowPayload
+	} from '$lib/windows';
 	import { catalogLabel } from '$lib/windows/productCatalog';
 	import { _ } from '$lib/i18n';
 
@@ -140,6 +145,7 @@
 	<!-- Toolbar: channel + accumulation params + base map/overlay controls. -->
 	<div
 		class="flex flex-wrap items-center gap-2 border-b border-outline-variant bg-surface-container-high px-2 py-1.5"
+		style:display={isPanelHidden(win, 'tools') ? 'none' : null}
 	>
 		<span class="font-mono text-[10px] tracking-widest text-on-surface-variant uppercase"
 			>{productTitle}</span
@@ -404,6 +410,7 @@
 	<!-- Readout bar. -->
 	<div
 		class="grid grid-cols-3 gap-px border-t border-outline-variant bg-surface-container-low font-mono sm:grid-cols-6"
+		style:display={isPanelHidden(win, 'readout') ? 'none' : null}
 	>
 		{#if readout}
 			<div class="bg-surface-container-low p-2">

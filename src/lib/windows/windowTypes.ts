@@ -159,6 +159,7 @@ export interface RadarWindow {
  * `readout` = cursor readout bar. Map-only `legend`/`cuts` map to payload booleans, see Window. */
 export const WINDOW_PANELS: Partial<Record<WindowType, string[]>> = {
 	map: ['tools', 'readout', 'legend', 'cuts'],
+	accumulate: ['tools', 'readout'],
 	rhi: ['tools'],
 	'cross-section': ['tools'],
 	profile: ['tools'],
