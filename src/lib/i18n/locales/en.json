@@ -248,6 +248,11 @@
 		"radarLabel": "RADAR",
 		"vcpLabel": "VCP",
 		"elevLabel": "ELEV",
+		"panelsMenu": "Panels",
+		"panelTools": "Tools",
+		"panelReadout": "Readout",
+		"panelLegend": "Legend",
+		"panelCuts": "Cuts",
 		"legendToggle": "Palette",
 		"productParamsTitle": "Product parameters",
 		"readout": {

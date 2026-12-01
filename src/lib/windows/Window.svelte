@@ -7,6 +7,8 @@
 		type RadarWindow,
 		type WindowRect
 	} from './windowTypes';
+	import { _ } from '$lib/i18n';
+	import { WINDOW_PANELS, isPanelHidden, type MapWindowPayload } from './windowTypes';
 	import { pointerDrag } from './actions/pointerDrag';
 	import { snapMove, snapResize, type ResizeDir } from './snap';
 
@@ -20,6 +22,29 @@
 	}
 
 	let { window: win, bounds, titleContent, children }: Props = $props();
+
+	let panelsOpen = $state(false);
+	const panelIds = $derived(WINDOW_PANELS[win.type] ?? []);
+	// `legend`/`cuts` are stored in the map payload (they predate this menu); the rest in
+	// `win.hiddenPanels`.
+	function panelChecked(id: string): boolean {
+		const p = win.payload as MapWindowPayload;
+		if (id === 'legend') return p.showScale;
+		if (id === 'cuts') return p.showCutPanels;
+		return !isPanelHidden(win, id);
+	}
+	function togglePanel(id: string) {
+		const p = win.payload as MapWindowPayload;
+		if (id === 'legend') p.showScale = !p.showScale;
+		else if (id === 'cuts') p.showCutPanels = !p.showCutPanels;
+		else windowStore.togglePanel(win.id, id);
+	}
+	const PANEL_LABEL: Record<string, string> = {
+		tools: 'window.panelTools',
+		readout: 'window.panelReadout',
+		legend: 'window.panelLegend',
+		cuts: 'window.panelCuts'
+	};
 
 	const focused = $derived(windowStore.focusedId === win.id);
 
@@ -116,6 +141,8 @@
 	];
 </script>
 
+<svelte:window onclick={() => (panelsOpen = false)} />
+
 {#if !win.minimized}
 	<div
 		class="glass-panel absolute flex flex-col overflow-hidden rounded-lg border transition-shadow {focused
@@ -146,6 +173,45 @@
 					</span>
 				{/if}
 			</div>
+			{#if panelIds.length > 0}
+				<div class="relative shrink-0">
+					<button
+						type="button"
+						class="flex h-5 items-center gap-0.5 rounded px-1 font-mono text-[10px] text-on-surface-variant hover:bg-surface-variant/30 hover:text-primary-container"
+						title={$_('window.panelsMenu')}
+						aria-haspopup="true"
+						aria-expanded={panelsOpen}
+						onclick={(e) => {
+							e.stopPropagation();
+							panelsOpen = !panelsOpen;
+						}}
+					>
+						<span class="material-symbols-outlined text-[14px]">view_sidebar</span>
+						{$_('window.panelsMenu')}
+					</button>
+					{#if panelsOpen}
+						<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+						<div
+							class="absolute top-full right-0 z-50 mt-1 w-40 rounded border border-outline-variant bg-surface-container-high p-2 shadow-lg"
+							onclick={(e) => e.stopPropagation()}
+						>
+							{#each panelIds as id (id)}
+								<label
+									class="flex items-center gap-2 py-1 font-mono text-[11px] text-on-surface hover:text-primary-container"
+								>
+									<input
+										type="checkbox"
+										class="accent-primary-container"
+										checked={panelChecked(id)}
+										onchange={() => togglePanel(id)}
+									/>
+									{$_(PANEL_LABEL[id])}
+								</label>
+							{/each}
+						</div>
+					{/if}
+				</div>
+			{/if}
 			<button
 				type="button"
 				class="flex h-5 w-5 shrink-0 items-center justify-center rounded text-on-surface-variant hover:bg-surface-variant/30 hover:text-primary-container"

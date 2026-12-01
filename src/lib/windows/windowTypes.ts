@@ -150,6 +150,23 @@ export interface RadarWindow {
 	/** Snapshot to return to on un-minimize/un-maximize. */
 	restoreRect: WindowRect | null;
 	payload: WindowPayload;
+	/** Panels the user hid from the title bar's "Paneles" menu (ids from `WINDOW_PANELS`). Absent
+	 * in layouts saved before this existed = nothing hidden. The title bar itself is never hidable. */
+	hiddenPanels?: string[];
+}
+
+/** Hidable panels per window type. `tools` = the toolbar/rail with the window's own controls,
+ * `readout` = cursor readout bar. Map-only `legend`/`cuts` map to payload booleans, see Window. */
+export const WINDOW_PANELS: Partial<Record<WindowType, string[]>> = {
+	map: ['tools', 'readout', 'legend', 'cuts'],
+	rhi: ['tools'],
+	'cross-section': ['tools'],
+	profile: ['tools'],
+	stats: ['tools']
+};
+
+export function isPanelHidden(w: Pick<RadarWindow, 'hiddenPanels'>, id: string): boolean {
+	return w.hiddenPanels?.includes(id) ?? false;
 }
 
 export function isChartWindow(

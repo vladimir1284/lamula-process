@@ -38,6 +38,7 @@
 	import type { Readout } from '$lib/viewer/readout';
 	import {
 		windowStore,
+		isPanelHidden,
 		isChartWindow,
 		type RadarWindow,
 		type MapWindowPayload,
@@ -649,6 +650,9 @@
 					class="relative col-start-1 row-start-2 min-h-0 min-w-0 overflow-hidden"
 					bind:this={mapAreaEl}
 				>
+					{#if isPanelHidden(win, 'tools') && notices.length > 0}
+						<div class="absolute top-2 left-2 z-20"><WindowNotices {notices} /></div>
+					{/if}
 					{#if !observation}
 						<div class="flex h-full flex-col items-center justify-center gap-3 px-4 text-center">
 							<span class="material-symbols-outlined text-[32px] text-on-surface-variant"
@@ -791,6 +795,7 @@
 
 			<!-- Readout bar. -->
 			<div
+				style:display={isPanelHidden(win, 'readout') ? 'none' : null}
 				class="grid grid-cols-3 gap-px border-t border-outline-variant bg-surface-container-low font-mono sm:grid-cols-6"
 			>
 				{#if stormHover}
@@ -848,6 +853,7 @@
 			+page.svelte's toolRailCollapsed/onToggleToolRail). -->
 		<div
 			bind:this={railEl}
+			style:display={isPanelHidden(win, 'tools') ? 'none' : null}
 			class={`flex shrink-0 flex-col gap-0.5 overflow-y-auto border-l border-outline-variant bg-surface-container-high py-2 transition-[width] ${
 				toolRailCollapsed ? 'w-rail-collapsed-width items-center px-1' : 'w-rail-width px-2'
 			}`}

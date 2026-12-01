@@ -12,6 +12,7 @@
 	} from '$lib/viewer';
 	import {
 		windowStore,
+		isPanelHidden,
 		type RadarWindow,
 		type ProfileWindowPayload,
 		type MapWindowPayload
@@ -80,6 +81,7 @@
 <div class="flex h-full flex-col">
 	<div
 		class="flex flex-wrap items-center gap-2 border-b border-outline-variant bg-surface-container-high px-2 py-1.5"
+		style:display={isPanelHidden(win, 'tools') ? 'none' : null}
 	>
 		<span class="font-mono text-[10px] tracking-widest text-on-surface-variant uppercase"
 			>{$_('catalog.items.profile')}</span

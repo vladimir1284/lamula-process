@@ -123,6 +123,15 @@ class WindowManagerStore {
 		this.focusedId = null;
 	}
 
+	togglePanel(id: string, panel: string) {
+		const w = this.find(id);
+		if (!w) return;
+		const hidden = w.hiddenPanels ?? [];
+		w.hiddenPanels = hidden.includes(panel)
+			? hidden.filter((p) => p !== panel)
+			: [...hidden, panel];
+	}
+
 	focus(id: string) {
 		const w = this.find(id);
 		if (!w) return;

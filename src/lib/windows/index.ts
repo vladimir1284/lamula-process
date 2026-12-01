@@ -15,6 +15,8 @@ export type {
 } from './windowTypes';
 export {
 	isChartWindow,
+	isPanelHidden,
+	WINDOW_PANELS,
 	MIN_WINDOW_WIDTH,
 	MIN_WINDOW_HEIGHT,
 	WINDOW_TYPE_ICON
