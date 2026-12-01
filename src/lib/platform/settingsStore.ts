@@ -21,6 +21,10 @@ export interface AppSettings {
 	themeMode: ThemeMode;
 	showRings: boolean;
 	showRadials: boolean;
+	/** Lat/lon graticule on new map windows. */
+	showLatLonGrid: boolean;
+	/** Radar-data opacity (0-1) on new map windows. */
+	dataOpacity: number;
 	/** Line color for range rings, azimuth radials, and the lat/lon grid, as a group. */
 	overlayLineColor: OverlayLineColor;
 	/** Line width (px) for range rings, azimuth radials, and the lat/lon grid, as a group. */
@@ -63,6 +67,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
 	themeMode: 'dark',
 	showRings: true,
 	showRadials: false,
+	showLatLonGrid: false,
+	dataOpacity: 0.8,
 	overlayLineColor: 'auto',
 	overlayLineWidthPx: 1,
 	ringsDashed: false,
@@ -107,6 +113,14 @@ export async function loadSettings(): Promise<AppSettings> {
 			themeMode: isThemeMode(parsed.themeMode) ? parsed.themeMode : DEFAULT_SETTINGS.themeMode,
 			showRings:
 				typeof parsed.showRings === 'boolean' ? parsed.showRings : DEFAULT_SETTINGS.showRings,
+			showLatLonGrid:
+				typeof parsed.showLatLonGrid === 'boolean'
+					? parsed.showLatLonGrid
+					: DEFAULT_SETTINGS.showLatLonGrid,
+			dataOpacity:
+				typeof parsed.dataOpacity === 'number' && parsed.dataOpacity >= 0 && parsed.dataOpacity <= 1
+					? parsed.dataOpacity
+					: DEFAULT_SETTINGS.dataOpacity,
 			showRadials:
 				typeof parsed.showRadials === 'boolean' ? parsed.showRadials : DEFAULT_SETTINGS.showRadials,
 			overlayLineColor: isOverlayLineColor(parsed.overlayLineColor)

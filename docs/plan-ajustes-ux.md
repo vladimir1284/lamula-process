@@ -87,7 +87,9 @@ velocidad), eje y rango (RHI/corte), región y umbral (estadísticas), niveles d
 Entregable: tabla control × ámbito (global / ventana / tipo de producto) y mockup, para aprobar.
 Borrador entregado en `docs/design-controles-ventana.md` (2026-11-30), pendiente de aprobación.
 
-## Ronda 5 — Preferencias de mapa globales
+## Ronda 5 — Preferencias de mapa globales (HECHA 2026-12-01)
+
+Botón "Usar como predeterminado" en el menú Capas (guarda mapa base, opacidad, anillas, radiales, cuadrícula, marcador, guía, VAD en `settingsStore`; las ventanas nuevas y las sesiones futuras arrancan así). Rayos, satélite y tormentas quedan fuera (consultan red, siguen opt-in). Ajustes → Vista gana el interruptor de cuadrícula.
 
 - 5.1 Guardar como predeterminado: mapa base, cuadrícula, anillas, estilo de línea, capas
   activas. Se aplican al abrir el programa.

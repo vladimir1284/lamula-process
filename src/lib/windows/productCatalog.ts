@@ -114,6 +114,8 @@ export function defaultMapPayload(
 		baseMap: BaseMapId;
 		showRings: boolean;
 		showRadials: boolean;
+		showLatLonGrid?: boolean;
+		dataOpacity?: number;
 		showScale: boolean;
 		showSiteMarker: boolean;
 		showCutGuide: boolean;
@@ -137,13 +139,13 @@ export function defaultMapPayload(
 		zrA: appDefaults.zrA,
 		zrB: appDefaults.zrB,
 		baseMap: appDefaults.baseMap,
-		dataOpacity: 0.8,
+		dataOpacity: appDefaults.dataOpacity ?? 0.8,
 		showRings: appDefaults.showRings,
 		showRadials: appDefaults.showRadials,
 		showScale: appDefaults.showScale,
 		showSiteMarker: appDefaults.showSiteMarker,
 		showCutGuide: appDefaults.showCutGuide,
-		showLatLonGrid: false,
+		showLatLonGrid: appDefaults.showLatLonGrid ?? false,
 		showVadBarbs: appDefaults.showVadBarbs ?? false,
 		showLightning: false,
 		satellite: 'off',
@@ -160,6 +162,7 @@ export function defaultAccumulatePayload(appDefaults: {
 	baseMap: BaseMapId;
 	showRings: boolean;
 	showRadials: boolean;
+	dataOpacity?: number;
 	showScale: boolean;
 	showSiteMarker: boolean;
 	showCutGuide: boolean;
@@ -174,7 +177,7 @@ export function defaultAccumulatePayload(appDefaults: {
 		zrA: appDefaults.zrA,
 		zrB: appDefaults.zrB,
 		baseMap: appDefaults.baseMap,
-		dataOpacity: 0.8,
+		dataOpacity: appDefaults.dataOpacity ?? 0.8,
 		showRings: appDefaults.showRings,
 		showRadials: appDefaults.showRadials,
 		showScale: appDefaults.showScale,

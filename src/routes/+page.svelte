@@ -116,6 +116,30 @@
 	const showScaleEditor = $derived(scaleEditorKey !== null);
 	let showSettings = $state(false);
 	let showLayersMenu = $state(false);
+	let layersSavedFlash = $state(false);
+
+	/** Copies the active window's current layer choices into the app settings, so every new window
+	 * (and every future session) starts that way. Network-backed layers (lightning, satellite,
+	 * storm cells) are deliberately excluded: they stay opt-in per window. */
+	function saveLayersAsDefault() {
+		const p = layerTarget?.payload;
+		if (!p) return;
+		const patch: Partial<AppSettings> = {
+			baseMap: p.baseMap,
+			dataOpacity: p.dataOpacity,
+			showRings: p.showRings,
+			showRadials: p.showRadials,
+			showSiteMarker: p.showSiteMarker,
+			showCutGuide: p.showCutGuide
+		};
+		if ('showLatLonGrid' in p) {
+			patch.showLatLonGrid = p.showLatLonGrid;
+			patch.showVadBarbs = p.showVadBarbs;
+		}
+		updateSettings(patch);
+		layersSavedFlash = true;
+		setTimeout(() => (layersSavedFlash = false), 1800);
+	}
 
 	// Layer/base-map controls live in the header and act on the ACTIVE window only (state stays
 	// per-window in its payload). Resolved here so the menu knows what that window can show.
@@ -558,6 +582,8 @@
 					baseMap: settings.baseMap,
 					showRings: settings.showRings,
 					showRadials: settings.showRadials,
+					showLatLonGrid: settings.showLatLonGrid,
+					dataOpacity: settings.dataOpacity,
 					showScale: settings.showScale,
 					showSiteMarker: settings.showSiteMarker,
 					showCutGuide: settings.showCutGuide,
@@ -580,6 +606,7 @@
 					baseMap: settings.baseMap,
 					showRings: settings.showRings,
 					showRadials: settings.showRadials,
+					dataOpacity: settings.dataOpacity,
 					showScale: settings.showScale,
 					showSiteMarker: settings.showSiteMarker,
 					showCutGuide: settings.showCutGuide,
@@ -597,6 +624,8 @@
 					baseMap: settings.baseMap,
 					showRings: settings.showRings,
 					showRadials: settings.showRadials,
+					showLatLonGrid: settings.showLatLonGrid,
+					dataOpacity: settings.dataOpacity,
 					showScale: settings.showScale,
 					showSiteMarker: settings.showSiteMarker,
 					showCutGuide: settings.showCutGuide,
@@ -860,6 +889,19 @@
 						onclick={(e) => e.stopPropagation()}
 					>
 						<MapLayerControls {...layerTarget} />
+						<button
+							type="button"
+							class="mt-2 flex w-full items-center justify-center gap-1 rounded border border-outline-variant px-2 py-1.5 font-mono text-[11px] text-on-surface transition-colors hover:border-primary-container hover:text-primary-container"
+							title={$_('window.saveLayersDefaultHint')}
+							onclick={saveLayersAsDefault}
+						>
+							<span class="material-symbols-outlined text-[14px]"
+								>{layersSavedFlash ? 'check' : 'bookmark'}</span
+							>
+							{layersSavedFlash
+								? $_('window.saveLayersDefaultDone')
+								: $_('window.saveLayersDefault')}
+						</button>
 					</div>
 				{/if}
 			</div>
@@ -1545,6 +1587,16 @@
 							</button>
 						{/each}
 					</div>
+					<label class="flex items-center gap-2 font-mono text-label-mono text-on-surface-variant">
+						<input
+							type="checkbox"
+							checked={settings.showLatLonGrid}
+							class="accent-primary-container"
+							onchange={(e) =>
+								updateSettings({ showLatLonGrid: (e.currentTarget as HTMLInputElement).checked })}
+						/>
+						{$_('settings.view.showLatLonGrid')}
+					</label>
 					<label class="flex items-center gap-2 font-mono text-label-mono text-on-surface-variant">
 						<input
 							type="checkbox"
