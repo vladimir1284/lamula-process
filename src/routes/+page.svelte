@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { validCoordinates } from '$lib/application/cotiLocation';
 	import { onMount, untrack } from 'svelte';
 	import { useMachine } from '@xstate/svelte';
 	import { observationMachine } from '$lib/pipeline/observationMachine';
@@ -15,6 +16,7 @@
 	import { VadModal, ScaleEditor, Modal, SiteLocationEditor } from '$lib/viewer';
 	import MapLayerControls from '$lib/viewer/MapLayerControls.svelte';
 	import { computeVadProfile } from '$lib/products/vadProfile';
+	import CotiBatch from '$lib/application/CotiBatch.svelte';
 	import AwsExplorer from '$lib/aws-explorer/AwsExplorer.svelte';
 	import {
 		feedbackStore,
@@ -99,16 +101,12 @@
 		{ key: 'ACCUMULATE', label: 'settings.palettes.keys.accumulate' }
 	];
 
-	const { snapshot, send } = useMachine(observationMachine);
+	const { snapshot, send, actorRef } = useMachine(observationMachine);
 
 	// Per-variable palette group, persisted + configurable (platform/paletteStore.ts). Seeded
 	// synchronously so the first paint has colors; the stored/edited book loads in onMount.
 	let book = $state<PaletteBook>(seedPaletteBook());
-	// Per-site-code cache of previously-saved locations, for formats that don't self-describe site
-	// position (NEXRAD L2, .obs) -- see `effectiveSiteFor`. Keyed by site code (not by observation)
-	// so several resident observations needing a lookup concurrently don't race each other the way
-	// a single "latest wins" token would.
-	let siteOverrides = $state<Record<string, { lat: number; lon: number; altM: number }>>({});
+	let siteError = $state(false);
 	// Tells "known-sites seed never loaded" apart from "seed loaded but this site isn't in it" --
 	// map/accumulate windows use it to decide whether to offer the load-network button.
 	let knownSitesLoaded = $state(false);
@@ -163,6 +161,7 @@
 	});
 
 	let showAwsExplorer = $state(false);
+	let showCoti = $state(false);
 	// Compressed/expanded left panel, persisted in localStorage (same web-only pattern as
 	// windows/layoutStore.ts). Seeded false so first paint matches the common case; the stored
 	// value loads in onMount, same as `book`/`settings` above.
@@ -289,18 +288,13 @@
 	}
 	function effectiveSiteFor(obs: Observation | null) {
 		if (!obs) return null;
-		if (obs.site.lat !== undefined && obs.site.lon !== undefined) {
+		if (obs.site.lat !== undefined && obs.site.lon !== undefined && validCoordinates(obs.site)) {
 			return { lat: obs.site.lat, lon: obs.site.lon, altM: obs.site.altM };
 		}
 		const key = siteKey(obs.site);
-		if (!(key in siteOverrides)) {
-			getSiteLocation(key).then((loc) => {
-				if (loc) siteOverrides = { ...siteOverrides, [key]: loc };
-			});
-		}
-		return siteOverrides[key] ?? null;
+		const saved = key && Object.hasOwn(siteList, key) ? siteList[key] : undefined;
+		return validCoordinates(saved) ? (saved ?? null) : null;
 	}
-
 	// Auto-opens the observation-info window on every newly loaded observation (never re-focuses an
 	// already-open one -- see `windowStore.ensureOpen`, stealing focus on every load would be
 	// intrusive). Tracks the last id we reacted to so switching the active observation back to one
@@ -373,23 +367,29 @@
 	// page-level "active" one) rather than closing over a global -- `onclick={openLocationEditor}`
 	// would otherwise pass the click's MouseEvent as `obs`.
 	function openLocationEditor(obs: Observation | null) {
+		siteError = false;
 		editingSiteKey = obs ? siteKey(obs.site) : null;
 		settingsTab = 'sitios';
 		showSettings = true;
 	}
 	function cancelSiteEdit() {
+		siteError = false;
 		editingSiteKey = null;
 	}
 	async function saveSiteLocation(loc: { lat: number; lon: number; altM: number }) {
 		const key = editingSiteKey;
-		editingSiteKey = null;
 		if (!key) return;
-		siteOverrides = { ...siteOverrides, [key]: loc };
+		try {
+			siteList = await setSiteLocation(key, loc);
+		} catch {
+			siteError = true;
+			return;
+		}
+		siteError = false;
+		editingSiteKey = null;
 		if (timeSpan?.observations[0] && siteKey(timeSpan.observations[0].site) === key) {
 			accumSiteOverride = loc;
 		}
-		await setSiteLocation(key, loc);
-		await refreshSiteList();
 	}
 	async function removeSiteLocation(key: string) {
 		if (editingSiteKey === key) editingSiteKey = null;
@@ -412,23 +412,12 @@
 		const input = e.currentTarget as HTMLInputElement;
 		const file = input.files?.[0];
 		if (!file) return;
-		await importSiteData(await file.text());
+		siteList = await importSiteData(await file.text());
 		input.value = '';
-		await refreshSiteList();
-		if (observation && !hasGeoref(observation)) {
-			const loc = await getSiteLocation(siteKey(observation.site));
-			if (loc) siteOverrides = { ...siteOverrides, [siteKey(observation.site)]: loc };
-		}
 	}
-
 	async function loadKnownSites() {
-		await loadKnownSitesSeed();
+		siteList = await loadKnownSitesSeed();
 		knownSitesLoaded = true;
-		await refreshSiteList();
-		if (observation && !hasGeoref(observation)) {
-			const loc = await getSiteLocation(siteKey(observation.site));
-			if (loc) siteOverrides = { ...siteOverrides, [siteKey(observation.site)]: loc };
-		}
 		const accumObs = timeSpan?.observations[0];
 		if (accumObs && !hasGeoref(accumObs)) {
 			const loc = await getSiteLocation(siteKey(accumObs.site));
@@ -479,12 +468,17 @@
 	onMount(async () => {
 		feedbackStore.setContextProvider(feedbackContext);
 		void feedbackStore.init();
-		sidebarCollapsed = localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true';
-		toolRailCollapsed = localStorage.getItem(TOOL_RAIL_COLLAPSED_KEY) !== 'false';
-		knownSitesLoaded = isKnownSitesSeedLoaded();
+		try {
+			sidebarCollapsed = localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true';
+			toolRailCollapsed = localStorage.getItem(TOOL_RAIL_COLLAPSED_KEY) !== 'false';
+			knownSitesLoaded = isKnownSitesSeedLoaded();
+			await refreshSiteList();
+		} catch {
+			siteError = true;
+			return;
+		}
 		book = await loadPaletteBook();
 		settings = await loadSettings();
-		await refreshSiteList();
 		const config = await loadConfig();
 		send({ type: 'RECENT_FILES_LOADED', recentFiles: config.recentFiles });
 	});
@@ -553,7 +547,7 @@
 	// Click on a row of the observation-info scan table: reuse the topmost open elevation-based map
 	// window of that observation (PPI/rain/wind) instead of spawning a new one; open a PPI window
 	// only when none exists. Not `focusedMap` -- clicking the info window itself took the focus.
-	function pickScan(pick: ScanPick) {
+	function pickScan(pick: ScanPick, exactPpi = false) {
 		const obs = observationById(pick.observationId);
 		if (!obs) return;
 		const ref = channelsFor(obs).find(
@@ -562,14 +556,25 @@
 		if (!ref) return;
 		const target = windowStore.windows
 			.filter((w) => {
-				if (w.type !== 'map' || w.minimized) return false;
+				if (w.type !== 'map' || (!exactPpi && w.minimized)) return false;
 				const p = w.payload as MapWindowPayload;
+				if (exactPpi)
+					return (
+						p.product === 'PPI' &&
+						p.observationId === pick.observationId &&
+						p.channelIndex === ref.index &&
+						p.elevationDeg === pick.angleDeg
+					);
 				return (
 					p.observationId === pick.observationId &&
 					(p.product === 'PPI' || p.product === 'RAIN' || p.product === 'WIND_SPEED')
 				);
 			})
 			.sort((a, b) => b.z - a.z)[0];
+		if (target && exactPpi) {
+			windowStore.restore(target.id);
+			return;
+		}
 		if (target) {
 			windowStore.setPayload(target.id, { channelIndex: ref.index, elevationDeg: pick.angleDeg });
 			windowStore.focus(target.id);
@@ -726,6 +731,12 @@
 					icon: 'water_drop',
 					disabled: loading,
 					onclick: () => send({ type: 'OPEN_ACCUMULATE' })
+				},
+				{
+					label: $_('coti.title'),
+					icon: 'radar',
+					disabled: loading,
+					onclick: () => (showCoti = true)
 				},
 				{
 					label: $_('menu.file.downloadAws'),
@@ -1241,6 +1252,27 @@
 		<FeedbackDialog />
 	{/if}
 
+	<CotiBatch
+		open={showCoti}
+		actor={actorRef}
+		onclose={() => (showCoti = false)}
+		sites={siteList}
+		activeId={activeObservationId}
+		loadSites={loadKnownSites}
+		editSite={(id) => openLocationEditor(observationById(id))}
+		onppi={(pick) => {
+			send({ type: 'SELECT_OBSERVATION', id: pick.observationId });
+			pickScan(pick, true);
+		}}
+		onlist={() => {
+			const manager = windowStore.ensureOpen('observation-info', {
+				title: $_('window.observationInfoTitle'),
+				payload: {}
+			});
+			windowStore.restore(manager.id);
+		}}
+	/>
+
 	<Modal
 		open={showAwsExplorer}
 		title={$_('modal.awsExplorer')}
@@ -1342,8 +1374,9 @@
 								{$_('settings.sites.backToList')}
 							</button>
 						</div>
+						{#if siteError}<p role="alert">{$_('coti.siteError')}</p>{/if}
 						<SiteLocationEditor
-							initial={siteList[editingSiteKey] ?? siteOverrides[editingSiteKey] ?? undefined}
+							initial={siteList[editingSiteKey] ?? undefined}
 							onsave={saveSiteLocation}
 							oncancel={cancelSiteEdit}
 						/>

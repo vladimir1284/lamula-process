@@ -21,7 +21,12 @@ function isSupported(value: string | null | undefined): value is Locale {
 function detectInitialLocale(): Locale {
 	if (!browser) return DEFAULT_LOCALE;
 
-	const stored = window.localStorage.getItem(STORAGE_KEY);
+	let stored;
+	try {
+		stored = window.localStorage.getItem(STORAGE_KEY);
+	} catch {
+		return DEFAULT_LOCALE;
+	}
 	if (isSupported(stored)) return stored;
 
 	const navLocale = getLocaleFromNavigator()?.split('-')[0];

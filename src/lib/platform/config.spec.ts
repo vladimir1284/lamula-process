@@ -84,3 +84,18 @@ describe('addRecentFile', () => {
 		expect(updated.recentFiles).not.toContainEqual(local('f9.vol'));
 	});
 });
+
+it('keeps the parsed file usable when browser storage is denied', async () => {
+	const entry = local('local.obs');
+	const blocked = () => {
+		throw new DOMException('blocked', 'SecurityError');
+	};
+	try {
+		vi.stubGlobal('localStorage', { getItem: blocked });
+		expect(await addRecentFile(entry)).toEqual({ recentFiles: [entry] });
+		vi.stubGlobal('localStorage', { getItem: () => null, setItem: blocked });
+		expect(await addRecentFile(entry)).toEqual({ recentFiles: [entry] });
+	} finally {
+		vi.unstubAllGlobals();
+	}
+});

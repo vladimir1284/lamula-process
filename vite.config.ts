@@ -1,3 +1,5 @@
+import { cotiServer, model } from './scripts/cotiServer';
+import { version } from './src/lib/application/cotiPrompt';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vitest/config';
 import adapter from '@sveltejs/adapter-static';
@@ -10,6 +12,9 @@ export default defineConfig({
 	// default in development. Not `$env/static/public`: with adapter-static and no server routes
 	// this repo doesn't use SvelteKit's env machinery, and one value doesn't justify adopting it.
 	define: {
+		'import.meta.env.COTI_MODEL': JSON.stringify(
+			process.env.OPENROUTER_API_KEY ? 'OpenRouter · ' + model + ' · ' + version : ''
+		),
 		__BUILD_ID__: JSON.stringify(process.env.GIT_SHA ?? 'dev'),
 		__FEEDBACK_API__: JSON.stringify(process.env.PUBLIC_FEEDBACK_API ?? '')
 	},
@@ -17,6 +22,7 @@ export default defineConfig({
 		allowedHosts: true
 	},
 	plugins: [
+		cotiServer(),
 		tailwindcss(),
 		sveltekit({
 			compilerOptions: {
@@ -30,6 +36,15 @@ export default defineConfig({
 	test: {
 		expect: { requireAssertions: true },
 		projects: [
+			{
+				extends: './vite.config.ts',
+				resolve: { conditions: ['browser'] },
+				test: {
+					name: 'coti-dom',
+					environment: 'happy-dom',
+					include: ['src/lib/application/**/*.svelte.spec.ts']
+				}
+			},
 			{
 				extends: './vite.config.ts',
 				test: {

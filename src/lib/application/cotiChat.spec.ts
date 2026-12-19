@@ -1,0 +1,101 @@
+import { expect, it } from 'vitest';
+import { interpretCoti } from './cotiChat';
+
+it('recuerda la fecha y distingue la consulta del PPI de su apertura', () => {
+	const request = interpretCoti(
+		'Carga todas las observaciones del día 15 de diciembre de 2024 del radar de Cayohueso'
+	);
+	expect(request).toEqual({ kind: 'askTime', date: '2024-12-15' });
+	if (request.kind !== 'askTime') throw Error('expected date');
+	expect(interpretCoti('ok, que sea a partir de las 2pm hora local', request.date)).toEqual({
+		kind: 'load',
+		date: '2024-12-15',
+		from: '14:00'
+	});
+	expect(interpretCoti('¿Qué es un PPI?').kind).toBe('explain');
+	expect(interpretCoti('Muéstrame un PPI de la primera').kind).toBe('ppi');
+	expect(interpretCoti('las siguientes 12').kind).toBe('next');
+});
+it.each([
+	'2pm',
+	'carga observaciones del 31 de febrero de 2024',
+	'carga observaciones del 2024-12-15 del radar de Miami',
+	'no abras el PPI'
+])('rechaza %s', (input) => {
+	expect(interpretCoti(input).kind).toBe('unknown');
+});
+it.each(['25:00', '13pm', '2', '12:60'])('rechaza la hora %s', (input) => {
+	expect(interpretCoti(input, '2024-12-15').kind).toBe('unknown');
+});
+it.each([
+	['12am', '00:00'],
+	['12pm', '12:00'],
+	['14:30', '14:30']
+])('interpreta %s', (input, from) => {
+	expect(interpretCoti('carga observaciones del 2024-12-15 desde las ' + input)).toMatchObject({
+		kind: 'load',
+		from
+	});
+});
+
+it('acepta el diálogo de la propuesta', () => {
+	const request = interpretCoti(
+		'Carga todas las observaciones del radar de Cayo Hueso del 15 de diciembre de 2024.'
+	);
+	if (request.kind !== 'askTime') throw Error('expected date');
+	expect(interpretCoti('Desde las dos de la tarde, hora local.', request.date)).toEqual({
+		kind: 'load',
+		date: '2024-12-15',
+		from: '14:00'
+	});
+});
+import { batchSlot, resolveTarget } from './cotiTarget';
+import { parseDecision } from './cotiModel';
+it.each([
+	['PPI de la primera', 'first'],
+	['PPI de la segunda', 'second'],
+	['de la última', 'last'],
+	['PPI de la activa', 'active'],
+	['siguiente observación', 'forward'],
+	['anterior', 'back']
+])('interpreta y valida %s', (message, target) => {
+	const action = { kind: 'ppi', target };
+	expect(interpretCoti(message)).toEqual(action);
+	expect(parseDecision({ ...action, date: '', from: '', text: '' })).toEqual(action);
+});
+it('respeta posiciones cronológicas de un lote incompleto sin sustituir las cerradas', () => {
+	const volumes = [2, 0, 1].map((n) => ({
+		id: String(n),
+		timestamp: new Date(n * 1000).toISOString(),
+		site: { code: '', name: '' },
+		movements: [],
+		design: ''
+	}));
+	const batch = volumes.map(batchSlot);
+	const open = volumes.slice(0, 2);
+	expect(resolveTarget(open, batch, '2', 'first').obs?.id).toBe('0');
+	expect(resolveTarget(open, batch, '2', 'active').obs?.id).toBe('2');
+	expect(resolveTarget(open, batch, '0', 'second')).toMatchObject({
+		closed: true,
+		count: 2,
+		obs: undefined
+	});
+	expect(resolveTarget(open, batch, '0', 'forward').closed).toBe(true);
+	expect(resolveTarget(open, batch, '2', 'forward')).toMatchObject({ count: 2, obs: undefined });
+	expect(resolveTarget(open, [], '0', 'last').obs?.id).toBe('2');
+	expect(resolveTarget(open, [], '2', 'back').obs?.id).toBe('0');
+});
+it('conserva decimales y producto', () => {
+	expect(interpretCoti('PPI de la segunda de velocidad radial a 0,5°')).toEqual({
+		kind: 'ppi',
+		target: 'second',
+		product: 'V',
+		elevation: 0.5
+	});
+	expect(interpretCoti('PPI de reflectividad a 1.25°')).toMatchObject({
+		product: 'dBZ',
+		elevation: 1.25
+	});
+	for (const topic of ['elevación', 'hora local', 'ubicación'])
+		expect(interpretCoti(topic).kind).toMatch(/Help$/);
+});

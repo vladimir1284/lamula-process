@@ -25,17 +25,22 @@ export interface ScanDate {
 }
 
 /** Volume scans for one radar site on one UTC day, most recent first. Empty array is a normal result. */
-export async function listVolumeScans(site: string, date: ScanDate): Promise<VolumeScan[]> {
+export async function listVolumeScans(
+	site: string,
+	date: ScanDate,
+	signal?: AbortSignal
+): Promise<VolumeScan[]> {
 	const prefix = `${date.year}/${pad2(date.month)}/${pad2(date.day)}/${site}/`;
-	const objects = await listS3Objects(BUCKET_URL, prefix, parseTimestampFromKey);
+	const objects = await listS3Objects(BUCKET_URL, prefix, parseTimestampFromKey, signal);
 	return objects.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
 }
 
 /** Downloads one volume scan's raw bytes, ready to hand to parseObservation(). */
 export function fetchVolumeScanBytes(
-	key: string
+	key: string,
+	signal?: AbortSignal
 ): Promise<{ fileName: string; bytes: Uint8Array }> {
-	return fetchS3ObjectBytes(BUCKET_URL, key);
+	return fetchS3ObjectBytes(BUCKET_URL, key, signal);
 }
 
 function pad2(n: number): string {

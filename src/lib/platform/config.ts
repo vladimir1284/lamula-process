@@ -50,9 +50,20 @@ export async function saveConfig(config: AppConfig): Promise<void> {
 }
 
 export async function addRecentFile(entry: RecentFileEntry): Promise<AppConfig> {
-	const config = await loadConfig();
+	// A browser storage policy must not turn a successful parse into a load failure.
+	let config: AppConfig;
+	try {
+		config = await loadConfig();
+	} catch (error) {
+		if (!(error instanceof DOMException)) throw error;
+		return { recentFiles: [entry] };
+	}
 	const deduped = [entry, ...config.recentFiles.filter((f) => f.label !== entry.label)];
 	const updated: AppConfig = { recentFiles: deduped.slice(0, MAX_RECENT_FILES) };
-	await saveConfig(updated);
+	try {
+		await saveConfig(updated);
+	} catch (error) {
+		if (!(error instanceof DOMException)) throw error;
+	}
 	return updated;
 }

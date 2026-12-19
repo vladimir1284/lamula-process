@@ -52,9 +52,9 @@
 		lat !== undefined &&
 			lon !== undefined &&
 			altM !== undefined &&
-			!Number.isNaN(lat) &&
-			!Number.isNaN(lon) &&
-			!Number.isNaN(altM)
+			Math.abs(lat) <= 90 &&
+			Math.abs(lon) <= 180 &&
+			Number.isFinite(altM)
 	);
 
 	function setMarker(newLon: number, newLat: number) {
@@ -121,7 +121,7 @@
 
 	// Keep the marker in sync with lat/lon, however they changed (click or manual entry).
 	$effect(() => {
-		if (lon !== undefined && lat !== undefined && !Number.isNaN(lon) && !Number.isNaN(lat)) {
+		if (lon !== undefined && lat !== undefined && Math.abs(lon) <= 180 && !Number.isNaN(lat)) {
 			setMarker(lon, lat);
 		} else if (markerSource) {
 			markerSource.clear();

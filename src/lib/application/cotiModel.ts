@@ -1,0 +1,40 @@
+import { validPpi, type Ppi } from './cotiTarget';
+import { validBatch } from './cotiTools';
+
+export const kinds = ['answer', 'askTime', 'reset', 'load', 'next', 'ppi', 'list'] as const;
+export type Proposal =
+	{ kind: 'load'; date: string; from: string } | { kind: 'next' | 'list' } | Ppi;
+export function parseDecision(raw: unknown) {
+	if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw Error('invalid');
+	const data = raw as Record<string, unknown>;
+	const { kind, date, from, text } = data;
+	if (
+		!Object.hasOwn(data, 'kind') ||
+		(kind !== 'ppi' && Object.keys(data).length !== 4) ||
+		typeof date !== 'string' ||
+		typeof from !== 'string' ||
+		typeof text !== 'string'
+	)
+		throw Error('invalid');
+	if (kind === 'ppi' && !date && !from && !text) {
+		const { date: _date, from: _from, text: _text, ...action } = data;
+		if (validPpi(action) && action.target) return action;
+		throw Error('invalid');
+	}
+	if (kind === 'answer' && !date && !from && text.trim() && text.length <= 800)
+		return { kind, text } as const;
+	if (text) throw Error('invalid');
+	if (kind === 'load' && validBatch(data)) return { kind, date, from } as const;
+	if (kind === 'askTime' && !from && validBatch({ date, from: '00:00' }))
+		return { kind, date } as const;
+	if (!date && !from && kind === 'reset') return { kind } as const;
+	if (!date && !from && (kind === 'next' || kind === 'list')) return { kind } as const;
+	throw Error('invalid');
+}
+
+// Keep obvious coordinate pairs and location fields out of the development endpoint.
+export function containsLocation(message: string) {
+	return /\b(?:lat(?:itud|itude)?|lon(?:gitud|gitude)?|lng|coordenadas?|coordinates?)\b|[-+]?\d+(?:[.,]\d+)?\s*°?\s*[NS]?\s*[,;]\s*[-+]?\d+(?:[.,]\d+)?(?!\d|°)|\d+\.\d+\s+[-+]?\d+\.\d+/iu.test(
+		message.replace(/(\d),(\d+)(?=°| grados?)/gi, '$1.$2')
+	);
+}

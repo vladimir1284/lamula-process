@@ -22,7 +22,7 @@ const KNOWN_SITES_LOADED_KEY = 'lamula-process:known-sites-loaded';
 
 /** Stable lookup key for a site: prefer its code, fall back to name. */
 export function siteKey(site: Pick<RadarSite, 'code' | 'name'>): string {
-	return site.code || site.name;
+	return site.code.trim() || site.name.trim();
 }
 
 export async function loadSiteData(): Promise<SiteDataStore> {
@@ -51,6 +51,15 @@ export async function setSiteLocation(
 	key: string,
 	location: Omit<SiteLocation, 'updatedAt'>
 ): Promise<SiteDataStore> {
+	if (
+		!key.trim() ||
+		!(
+			Math.abs(location.lat) <= 90 &&
+			Math.abs(location.lon) <= 180 &&
+			Number.isFinite(location.altM)
+		)
+	)
+		throw Error('Invalid site');
 	const store = await loadSiteData();
 	const updated: SiteDataStore = {
 		...store,

@@ -15,7 +15,8 @@ export interface S3Object {
 export async function listS3Objects(
 	bucketUrl: string,
 	prefix: string,
-	parseTimestamp: (key: string) => Date | null
+	parseTimestamp: (key: string) => Date | null,
+	signal?: AbortSignal
 ): Promise<S3Object[]> {
 	const objects: S3Object[] = [];
 	let continuationToken: string | undefined;
@@ -27,7 +28,7 @@ export async function listS3Objects(
 		url.searchParams.set('delimiter', '/');
 		if (continuationToken) url.searchParams.set('continuation-token', continuationToken);
 
-		const res = await fetch(url);
+		const res = await fetch(url, { signal });
 		if (!res.ok) throw new Error(`S3 listing failed for ${prefix}: HTTP ${res.status}`);
 		const xml = await res.text();
 
@@ -43,9 +44,10 @@ export async function listS3Objects(
 /** Downloads one object's raw bytes, ready to hand to parseObservation(). */
 export async function fetchS3ObjectBytes(
 	bucketUrl: string,
-	key: string
+	key: string,
+	signal?: AbortSignal
 ): Promise<{ fileName: string; bytes: Uint8Array }> {
-	const res = await fetch(bucketUrl + key);
+	const res = await fetch(bucketUrl + key, { signal });
 	if (!res.ok) throw new Error(`Failed to download ${key}: HTTP ${res.status}`);
 	const buf = await res.arrayBuffer();
 	return { fileName: key.split('/').pop() ?? key, bytes: new Uint8Array(buf) };

@@ -33,13 +33,24 @@
 		return () => ro.disconnect();
 	});
 
+	// Never overwrite a desktop we could not read. Windows still work in memory.
+	let layoutReady = $state(false);
+	function handleStorageError(error: unknown) {
+		if (!(error instanceof DOMException)) throw error;
+		layoutReady = false;
+	}
 	onMount(() => {
 		let cancelled = false;
-		void loadLayout().then((layout) => {
-			if (!cancelled) windowStore.hydrate(layout);
-		});
+		void loadLayout()
+			.then((layout) => {
+				if (cancelled) return;
+				windowStore.hydrate(layout);
+				layoutReady = true;
+			})
+			.catch(handleStorageError);
 		return () => {
 			cancelled = true;
+			clearTimeout(saveTimer);
 		};
 	});
 
@@ -47,12 +58,15 @@
 	// pointermove during a drag, while still persisting promptly after open/close/focus changes.
 	let saveTimer: ReturnType<typeof setTimeout> | undefined;
 	$effect(() => {
+		if (!layoutReady) return;
 		const windows = windowStore.windows;
 		const focusedId = windowStore.focusedId;
 		untrack(() => {
 			clearTimeout(saveTimer);
 			saveTimer = setTimeout(() => {
-				void saveLayout({ version: 1, windows: $state.snapshot(windows), focusedId });
+				void saveLayout({ version: 1, windows: $state.snapshot(windows), focusedId }).catch(
+					handleStorageError
+				);
 			}, 500);
 		});
 	});

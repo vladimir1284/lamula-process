@@ -5,6 +5,8 @@
 	"type": "module",
 	"scripts": {
 		"dev": "vite dev",
+		"coti:eval": "bash scripts/coti-dev.sh eval",
+		"coti:dev": "bash scripts/coti-dev.sh",
 		"build:assets": "node scripts/build-assets.mjs",
 		"build": "node scripts/build-assets.mjs && vite build",
 		"preview": "vite preview",
