@@ -38,3 +38,43 @@ export function containsLocation(message: string) {
 		message.replace(/(\d),(\d+)(?=°| grados?)/gi, '$1.$2')
 	);
 }
+
+export type PpiBlock = {
+	reason: 'elevationUnavailable';
+	requested: Ppi;
+	available: number[];
+};
+export function parseBlock(raw: unknown): PpiBlock {
+	if (!raw || typeof raw !== 'object') throw Error('block');
+	const { reason, requested, available } = raw as Record<string, unknown>;
+	if (
+		Object.keys(raw).length !== 3 ||
+		reason !== 'elevationUnavailable' ||
+		!requested ||
+		typeof requested !== 'object' ||
+		!validPpi(requested as Record<string, unknown>) ||
+		!Array.isArray(available) ||
+		!available.length ||
+		available.length > 32 ||
+		!available.every(Number.isFinite)
+	)
+		throw Error('block');
+	const action = requested as Ppi;
+	if (!action.target || action.elevation === undefined || available.includes(action.elevation))
+		throw Error('block');
+	return { reason, requested: action, available };
+}
+
+export function parseRepair(raw: unknown, block: PpiBlock) {
+	const decision = parseDecision(raw);
+	if (decision.kind === 'answer') return decision;
+	if (
+		decision.kind !== 'ppi' ||
+		decision.target !== block.requested.target ||
+		(decision.product ?? 'dBZ') !== (block.requested.product ?? 'dBZ') ||
+		decision.elevation === undefined ||
+		!block.available.includes(decision.elevation)
+	)
+		throw Error('repair');
+	return decision;
+}

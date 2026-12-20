@@ -1,4 +1,4 @@
-import { cotiServer, model } from './scripts/cotiServer';
+import { cotiServer } from './scripts/cotiServer';
 import { version } from './src/lib/application/cotiPrompt';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vitest/config';
@@ -13,7 +13,7 @@ export default defineConfig({
 	// this repo doesn't use SvelteKit's env machinery, and one value doesn't justify adopting it.
 	define: {
 		'import.meta.env.COTI_MODEL': JSON.stringify(
-			process.env.OPENROUTER_API_KEY ? 'OpenRouter · ' + model + ' · ' + version : ''
+			process.env.OPENROUTER_API_KEY ? 'OpenRouter · :free · ' + version : ''
 		),
 		__BUILD_ID__: JSON.stringify(process.env.GIT_SHA ?? 'dev'),
 		__FEEDBACK_API__: JSON.stringify(process.env.PUBLIC_FEEDBACK_API ?? '')

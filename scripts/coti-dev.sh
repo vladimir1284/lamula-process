@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 set -eu
+if [[ -z ${OPENROUTER_API_KEY:-} && -r .env ]]; then
+  OPENROUTER_API_KEY=$(node -e 'const {parseEnv}=require("node:util"); process.stdout.write(parseEnv(require("node:fs").readFileSync(".env","utf8")).OPENROUTER_API_KEY || "")')
+fi
 if [[ -z ${OPENROUTER_API_KEY:-} ]]; then
   if [[ ! -t 0 ]]; then
     echo 'Abre una terminal interactiva o configura OPENROUTER_API_KEY.' >&2

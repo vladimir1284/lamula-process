@@ -56,15 +56,15 @@ Para ejecutar las pruebas locales, usa `pnpm exec vitest run src/lib/application
 
 ## IA opcional en desarrollo local
 
-En una terminal Bash, ejecuta `pnpm coti:dev`. Si falta la variable de entorno, el comando pide la clave sin mostrarla ni guardarla en disco. Inicia Process en localhost sin consumir cuota de evaluación. Abre Archivo, entra en Coti y activa OpenRouter. Para terminar usa Ctrl+C.
+En una terminal Bash, ejecuta `pnpm coti:dev`. Si falta OPENROUTER_API_KEY en el entorno y en .env, el comando pide la clave sin mostrarla ni guardarla en disco. Inicia Process en localhost sin consumir cuota de evaluación. Abre Archivo, entra en Coti y activa OpenRouter. Para terminar usa Ctrl+C.
 
 Define `OPENROUTER_API_KEY` en el entorno del proceso que ejecuta `pnpm dev`. Abre Process en localhost y activa OpenRouter en Coti. La opción aparece solo en desarrollo con clave. Para volver al intérprete local, desmarca la casilla. La web estática y la aplicación empaquetada conservan el modo local.
 
-El servidor de desarrollo envía a OpenRouter y al proveedor de Gemma las instrucciones versionadas, el esquema de respuesta, el mensaje actual y la fecha pendiente. Evita incluir datos privados. No se adjuntan archivos, observaciones ni historial. La clave permanece en el servidor. El modelo fijo es `google/gemma-4-26b-a4b-it:free`. Si no está disponible o se agota la cuota, el turno falla sin cambiar a un modelo de pago.
+El servidor de desarrollo envía a OpenRouter y a cada proveedor que se intente las instrucciones versionadas, el esquema de respuesta, ejemplos sintéticos, el mensaje actual y la fecha pendiente. Evita incluir datos privados. No se adjuntan archivos, observaciones ni historial. La clave permanece en el servidor. Coti v6 intenta en orden `google/gemma-4-26b-a4b-it:free`, `google/gemma-4-31b-it:free` y `z-ai/glm-5.3:free`. Exige precio máximo cero. Solo cambia al siguiente ante HTTP 503 o un 429 que identifique saturación temporal del proveedor. Un límite de cuenta, un 429 ambiguo o una respuesta inválida detienen el turno. Los intentos comparten 30 segundos. El inspector identifica el modelo que respondió y el tiempo total.
 
 Las propuestas de carga, continuación, listado y PPI requieren confirmación. Comprueba la acción y sus parámetros. Incluso una respuesta válida puede interpretar mal el mensaje. El inspector muestra el último resultado del modelo, versión y duración.
 
-`pnpm coti:eval` pide la clave si hace falta y envía hasta seis ejemplos sintéticos a OpenRouter. Consume cuota y se detiene al primer fallo. Si aparece HTTP 429, espera antes de repetir la prueba. Comprueba fecha, hora, PPI, órdenes inyectadas y radar incompatible sin ejecutar herramientas. Ejecuta esta evaluación al cambiar de prompt o modelo. Las pruebas habituales usan respuestas simuladas.
+`pnpm coti:eval` pide la clave si hace falta y envía hasta seis ejemplos sintéticos a OpenRouter. Cada ejemplo puede consumir hasta tres solicitudes de cuota gratuita. La evaluación se detiene al primer fallo. Si aparece HTTP 429, espera antes de repetir la prueba. Comprueba fecha, hora, PPI, órdenes inyectadas y radar incompatible sin ejecutar herramientas. Ejecuta esta evaluación al cambiar de prompt o modelo. Las pruebas habituales usan respuestas simuladas.
 
 ## Coti y la ubicación de cada radar
 
@@ -93,3 +93,44 @@ git status --short
 ```
 
 El archivo salida se crea al finalizar. 0 indica que el comando terminó correctamente, 124 indica límite de tiempo. Si se interrumpe puede faltar el resumen. El registro puede contener fragmentos de código. No lo publiques. El diagnóstico `bash scripts/coti-night.sh --check` comprueba requisitos sin ejecutar el encargo.
+
+## Revisión local de conversaciones
+
+En desarrollo, abre Process directamente en localhost o 127.0.0.1 y marca «Guardar los próximos mensajes y acciones». Cada activación inicia una conversación nueva. Al desmarcar la opción se detiene la captura. El enlace de Cloudflare no admite este registro. La captura es independiente de la casilla de OpenRouter.
+
+El servidor de desarrollo admite escrituras en `POST /api/coti/local-history`. Guarda en SQLite los mensajes posteriores a la activación, modo, versión, decisiones locales, confirmaciones, cancelaciones y resultados. Ordena por sesión y secuencia. La captura es de mejor esfuerzo. Si falla, el panel avisa y el chat continúa. El archivo está en `~/.local/state/lamula-process/coti.sqlite` en el servidor, fuera del repositorio. Los filtros ocultan algunos patrones de claves, ubicaciones y enlaces. El resto del texto se guarda sin cifrar y sin caducidad automática. Evita datos privados. Limpiar el inspector no elimina la base.
+
+Desde la terminal del servidor, `node scripts/coti-review.mjs` lista las últimas 100 sesiones y `node scripts/coti-review.mjs ID` muestra una conversación en orden. La revisión web se limita al servidor local de desarrollo. Para mejorar el intérprete, busca turnos con `unknown`, revisa cómo se reformuló la orden y añade un ejemplo sintético equivalente a las pruebas. El historial no se reenvía al modelo.
+
+### Panel de revisión
+
+Abre **Revisar conversaciones** en el panel local de Coti o visita `http://localhost:5173/coti-review` con el puerto de tu servidor. El panel lista sesiones que contienen al menos un mensaje de usuario. Filtra por órdenes no entendidas, marcas o pruebas. Pulsa **Actualizar** para incorporar mensajes recientes.
+
+1. Selecciona una conversación y pulsa **Marcar respuesta** en el mensaje o acción que quieras revisar. Escribe qué esperabas.
+2. Activa **Crear prueba**. Revisa la frase anterior y sustituye cualquier detalle privado. La fecha de referencia se calcula con la hora de Cayo Hueso. La fecha pendiente es la que ya conocía Coti antes de responder.
+3. Elige la acción y ajusta el JSON. Para «dame desde las 4pm» con fecha pendiente `2024-12-15`, usa `{"kind":"load","date":"2024-12-15","from":"16:00"}`.
+4. Guarda y pulsa **Ejecutar pruebas**. Cada resultado permite volver al turno y comparar la decisión actual con la esperada. Quitar la marca elimina su prueba asociada y conserva la conversación.
+
+La batería privada se ejecuta bajo demanda contra el intérprete local. Los ejemplos permanecen en SQLite y quedan fuera del repositorio y de CI. Los resultados de OpenRouter requieren una evaluación aparte.
+
+### Aviso de primer uso
+
+Antes de usar el chat se presentan los términos de uso operativo de Process. Salir deja el resto de Process disponible. La aceptación se recuerda por navegador y origen en `coti.terms.v2`. Si el navegador bloquea el almacenamiento, solo se conserva en memoria. Al publicar cambios materiales en los términos se debe actualizar esa versión.
+
+Aceptar no activa el registro ni OpenRouter. Son controles independientes. La opción de revisar y retirar la aceptación desactiva ambos y vuelve a mostrar el aviso. El historial que ya se guardó permanece en el servidor. El aviso se adapta a las funciones disponibles y al acceso por el enlace temporal de Cloudflare.
+
+### Cómo mejorar las respuestas
+
+El prompt v6 incluye los pares de entrada y salida de `scripts/cotiExamples.ts`. Cada salida representa una decisión que Process valida antes de actuar. El modo local reconoce acciones con reglas propias y puede devolver `unknown` cuando el modelo debería pedir una aclaración.
+
+Al revisar un error del historial, guardá la corrección como prueba local. Para enseñar un patrón al modelo, redactá un ejemplo sintético sin datos privados y agregalo al archivo. Todos los ejemplos se envían en cada consulta remota. Reservá otra formulación para `cotiExamples.spec.ts` y ejecutá `pnpm test:unit run coti`. Estas pruebas verifican el formato y las reglas locales. La calidad del modelo se mide aparte con consultas que no estén en el prompt.
+
+### Reformulación de PPI
+
+En modo remoto, antes de ofrecer un PPI, Process comprueba si existe el barrido pedido. Si falta la elevación y hay entre 1 y 32 alternativas del mismo producto, Coti muestra la causa y hace una única consulta adicional con el mensaje, fecha pendiente, código de bloqueo, parámetros del PPI y ángulos disponibles. No incluye identificadores, coordenadas ni archivos. Tanto el servidor como el cliente aceptan solo una aclaración o un ángulo disponible para el mismo destino y producto. La observación queda fijada y la nueva propuesta requiere confirmación. Los demás bloqueos se manejan localmente.
+
+### Valoraciones durante la conversación
+
+Con el registro local activo, cada pedido nuevo permite responder **¿Te sirvió lo que hizo Coti?**. Se puede cambiar la respuesta o quitarla pulsando otra vez la misma opción. La valoración corresponde al pedido completo, incluidas las acciones. Desactivar el registro oculta los controles y conserva lo ya guardado.
+
+En **Revisar conversaciones**, pulsa **Actualizar** y filtra por valoraciones negativas o positivas. Cada voto aparece junto al pedido original. SQLite conserva un voto por pedido en la tabla `ratings`, separado de las notas del revisor. Los votos no se envían a OpenRouter ni modifican el prompt automáticamente. El enlace de Cloudflare no admite registro ni valoraciones.

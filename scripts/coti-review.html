@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="es">
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width,initial-scale=1" />
+	<title>Coti · Revisión</title>
+	<style>
+		* {
+			box-sizing: border-box;
+		}
+		body {
+			margin: 0;
+			background: #f3f6f3;
+			color: #183530;
+			font: 15px/1.5 system-ui;
+		}
+		header {
+			display: flex;
+			align-items: center;
+			flex-wrap: wrap;
+			gap: 12px;
+			padding: 18px 4%;
+			background: #103b36;
+			color: white;
+		}
+		h1 {
+			font-size: 21px;
+			margin: 0 auto 0 0;
+		}
+		h2 {
+			font-size: 17px;
+			margin: 0 0 12px;
+		}
+		main {
+			display: grid;
+			grid-template-columns: minmax(230px, 1fr) minmax(320px, 2fr) minmax(285px, 1.3fr);
+			gap: 18px;
+			padding: 20px 4%;
+		}
+		section,
+		aside,
+		form {
+			background: white;
+			border: 1px solid #dae4de;
+			border-radius: 15px;
+			padding: 18px;
+			min-width: 0;
+			max-height: 80vh;
+			overflow: auto;
+		}
+		button,
+		input,
+		textarea,
+		select {
+			font: inherit;
+			border-radius: 8px;
+			border: 1px solid #bccfc8;
+			padding: 8px 11px;
+			background: white;
+			color: inherit;
+		}
+		button {
+			cursor: pointer;
+			color: #14534d;
+			font-weight: 600;
+		}
+		button:hover,
+		button.active {
+			background: #e2f6eb;
+			border-color: #28896f;
+		}
+		.primary {
+			background: #186553;
+			color: white;
+		}
+		.primary:hover {
+			background: #124a40;
+		}
+		header button {
+			background: #cdf5df;
+		}
+		input:not([type='checkbox']),
+		textarea,
+		select,
+		nav button {
+			display: block;
+			width: 100%;
+			margin: 5px 0 12px;
+			text-align: left;
+		}
+		textarea {
+			resize: vertical;
+			min-height: 70px;
+		}
+		label,
+		small {
+			display: block;
+			font-size: 13px;
+			color: #4e6861;
+		}
+		article,
+		nav button,
+		#results button {
+			overflow-wrap: anywhere;
+			white-space: pre-wrap;
+		}
+		article {
+			padding: 12px;
+			margin: 12px 0;
+			background: #f0f5f3;
+			border-radius: 12px;
+		}
+		article.user {
+			margin-left: 12%;
+			background: #dcf3e9;
+		}
+		article.event {
+			background: #f7f7f5;
+			font: 13px/1.5 monospace;
+		}
+		article.marked {
+			border-left: 4px solid #c17b18;
+			background: #fff5df;
+		}
+		article button {
+			font: 600 12px system-ui;
+			padding: 5px 8px;
+			margin-top: 7px;
+		}
+		#status,
+		#results {
+			margin: 12px 4% 0;
+		}
+		#results button {
+			margin: 4px;
+			text-align: left;
+		}
+		#status {
+			color: #7a4511;
+		}
+		[hidden] {
+			display: none;
+		}
+		@media (max-width: 960px) {
+			main {
+				grid-template-columns: 1fr;
+			}
+			aside {
+				max-height: 35vh;
+			}
+			form {
+				max-height: none;
+			}
+		}
+	</style>
+	<header>
+		<h1>Coti · Revisión de conversaciones</h1>
+		<span>Solo local</span><button id="refresh">Actualizar</button
+		><button id="run">Ejecutar pruebas</button>
+	</header>
+	<div id="status" role="status"></div>
+	<div id="results"></div>
+	<main>
+		<aside>
+			<h2>Conversaciones</h2>
+			<input
+				type="search"
+				id="search"
+				aria-label="Buscar por primer mensaje"
+				placeholder="Buscar por primer mensaje"
+			/><select id="filter" aria-label="Filtrar">
+				<option value="all">Todas</option>
+				<option value="unhelpful">Con valoraciones negativas</option>
+				<option value="helpful">Con valoraciones positivas</option>
+				<option value="flags">Marcadas</option>
+				<option value="unknowns">Con órdenes no entendidas</option>
+				<option value="tests">Con pruebas</option>
+			</select>
+			<nav></nav>
+		</aside>
+		<section>
+			<h2>Historial</h2>
+			<div id="thread">
+				Activa el registro en Coti desde localhost y pulsa Actualizar para ver los mensajes nuevos.
+			</div>
+		</section>
+		<form id="editor" hidden>
+			<h2>Revisar respuesta</h2>
+			<label>¿Qué falló?<textarea id="note" maxlength="600"></textarea></label>
+			<label><input type="checkbox" id="test" /> Crear prueba del intérprete local</label>
+			<div id="sample" hidden>
+				<p>
+					<small
+						>Usa una frase sin datos privados. La fecha de referencia fija el significado de «ayer»
+						en Cayo Hueso.</small
+					>
+				</p>
+				<label>Frase de prueba<textarea id="message" maxlength="400"></textarea></label>
+				<label>Fecha de referencia<input type="date" id="day" /></label>
+				<label>Fecha pendiente, si procede<input type="date" id="pending" /></label>
+				<label
+					>Acción esperada<select id="kind">
+						<option value="askTime">Preguntar la hora</option>
+						<option value="load">Cargar observaciones</option>
+						<option value="ppi">Abrir PPI</option>
+						<option value="next">Siguientes 12</option>
+						<option value="list">Mostrar listado</option>
+						<option value="unknown">No interpretar</option>
+						<option value="reset">Cancelar</option>
+						<option value="help">Ayuda</option>
+						<option value="explain">Explicar PPI</option>
+						<option value="timeHelp">Explicar hora local</option>
+						<option value="locationHelp">Explicar ubicación</option>
+						<option value="elevationHelp">Explicar elevación</option>
+					</select></label
+				>
+				<label
+					>Resultado esperado en JSON<textarea id="expected" rows="4" spellcheck="false"></textarea>
+				</label>
+			</div>
+			<p>
+				<button class="primary">Guardar marca</button>
+				<button type="button" id="remove">Quitar marca</button>
+			</p>
+			<small
+				>Las pruebas se guardan en SQLite. No llaman al modelo ni descargan observaciones.</small
+			>
+		</form>
+	</main>
+	<script>
+		const $ = (s) => document.getElementById(s);
+		const nav = document.querySelector('nav');
+		let sessions = [],
+			current = '',
+			selected = 0;
+		function node(tag, text, parent) {
+			const el = document.createElement(tag);
+			el.textContent = text;
+			parent.append(el);
+			return el;
+		}
+		async function api(op, data = {}) {
+			const r = await fetch('/coti-review', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ op, ...data })
+			});
+			if (!r.ok) throw Error('Revisa la acción, las fechas y el formato del resultado esperado.');
+			return r.json();
+		}
+		window.onunhandledrejection = (e) => {
+			$('status').textContent = e.reason.message;
+		};
+		function render() {
+			nav.replaceChildren();
+			for (const row of sessions) {
+				if (
+					($('filter').value !== 'all' && !row[$('filter').value]) ||
+					!row.title.toLowerCase().includes($('search').value.toLowerCase())
+				)
+					continue;
+				const b = node('button', row.title.slice(0, 90), nav);
+				node('small', row.last + ' UTC · ' + row.flags + ' marcas · ' + row.tests + ' pruebas', b);
+				if (row.helpful || row.unhelpful)
+					node('small', 'Útiles: ' + row.helpful + ' · No útiles: ' + row.unhelpful, b);
+				b.classList.toggle('active', current === row.session);
+				b.onclick = () => openSession(row.session);
+			}
+			if (!nav.children.length) node('small', 'Sin conversaciones para este filtro.', nav);
+		}
+		async function refresh() {
+			sessions = await api('list');
+			render();
+			if (current || sessions.length) await openSession(current || sessions[0].session);
+		}
+		async function openSession(id, focus) {
+			current = id;
+			render();
+			$('editor').hidden = true;
+			const rows = await api('read', { session: id });
+			if (id !== current) return;
+			const thread = $('thread');
+			thread.replaceChildren();
+			let previous;
+			for (const row of rows) {
+				const article = node('article', '', thread);
+				article.className = row.role + (row.note !== null ? ' marked' : '');
+				node(
+					'small',
+					{ user: 'Tú', coti: 'Coti', event: 'Acción' }[row.role] +
+						' · ' +
+						row.mode +
+						' · ' +
+						row.version +
+						' · ' +
+						row.at +
+						' UTC',
+					article
+				);
+				node('div', row.text, article);
+				if (row.role === 'user') {
+					if (row.rating)
+						node(
+							'strong',
+							row.rating === 'helpful' ? 'Usuario · Le sirvió' : 'Usuario · No le sirvió',
+							article
+						);
+					previous = row;
+					continue;
+				}
+				const prompt = previous;
+				if (row.note) node('div', row.note, article);
+				const b = node(
+					'button',
+					row.note === null ? 'Marcar respuesta' : 'Editar marca' + (row.sample ? ' · Prueba' : ''),
+					article
+				);
+				b.onclick = () => {
+					selected = row.seq;
+					$('editor').hidden = false;
+					$('remove').hidden = row.note === null;
+					$('note').value = row.note || '';
+					const sample = JSON.parse(row.sample);
+					$('test').checked = !!sample;
+					$('sample').hidden = !sample;
+					$('message').value = sample?.message ?? prompt?.text ?? '';
+					$('day').value =
+						sample?.day ??
+						new Date((prompt ?? row).at.replace(' ', 'T') + 'Z').toLocaleDateString('sv-SE', {
+							timeZone: 'America/New_York'
+						});
+					$('pending').value = sample?.pending ?? '';
+					$('kind').value = sample?.expected.kind ?? 'askTime';
+					template();
+					if (sample) $('expected').value = JSON.stringify(sample.expected, null, 2);
+					$('note').focus();
+				};
+				if (focus === row.seq) {
+					b.click();
+					article.scrollIntoView();
+				}
+			}
+		}
+		function template() {
+			const kind = $('kind').value;
+			const result = { kind };
+			if (['load', 'askTime'].includes(kind)) result.date = $('pending').value || $('day').value;
+			if (kind === 'load') result.from = '16:00';
+			if (kind === 'ppi') result.target = 'first';
+			$('expected').value = JSON.stringify(result, null, 2);
+		}
+		$('kind').onchange = template;
+		$('test').onchange = () => {
+			$('sample').hidden = !$('test').checked;
+		};
+		$('search').oninput = render;
+		$('filter').onchange = render;
+		$('refresh').onclick = refresh;
+		$('editor').onsubmit = async (e) => {
+			e.preventDefault();
+			let sample = null;
+			if ($('test').checked) {
+				let expected;
+				try {
+					expected = JSON.parse($('expected').value);
+				} catch {
+					$('status').textContent = 'El resultado debe ser JSON válido.';
+					return;
+				}
+				if (expected?.kind !== $('kind').value) {
+					$('status').textContent = 'La acción elegida debe coincidir con el campo kind.';
+					return;
+				}
+				sample = {
+					message: $('message').value,
+					pending: $('pending').value,
+					day: $('day').value,
+					expected
+				};
+			}
+			await api('save', { session: current, seq: selected, note: $('note').value, sample });
+			$('results').replaceChildren();
+			$('status').textContent = sample ? 'Marca y prueba guardadas.' : 'Marca guardada.';
+			await refresh();
+		};
+		$('remove').onclick = async () => {
+			if (!confirm('¿Quitar la marca y su prueba asociada?')) return;
+			await api('unflag', { session: current, seq: selected });
+			$('status').textContent = 'Marca retirada.';
+			$('results').replaceChildren();
+			await refresh();
+		};
+		$('run').onclick = async () => {
+			const rows = await api('run');
+			$('results').replaceChildren();
+			$('status').textContent = rows.length
+				? rows.filter((x) => x.pass).length + ' de ' + rows.length + ' pruebas superadas.'
+				: 'Aún no hay pruebas. Marca una respuesta y activa Crear prueba.';
+			for (const r of rows) {
+				const b = node(
+					'button',
+					(r.pass ? '✓ Correcta' : '✗ Falló') +
+						' · ' +
+						r.session.slice(0, 8) +
+						' / ' +
+						r.seq +
+						' · ' +
+						JSON.stringify(r.actual),
+					$('results')
+				);
+				if (!r.pass) node('small', 'Se esperaba ' + JSON.stringify(r.expected), b);
+				b.onclick = () => openSession(r.session, r.seq);
+			}
+		};
+		refresh();
+	</script>
+</html>

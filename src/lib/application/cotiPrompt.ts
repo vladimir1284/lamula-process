@@ -1,7 +1,7 @@
 import { positions } from './cotiTarget';
 import { kinds } from './cotiModel';
 
-export const version = 'coti-v2';
+export const version = 'coti-v6';
 export const schema = {
 	type: 'object',
 	additionalProperties: false,

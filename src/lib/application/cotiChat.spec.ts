@@ -99,3 +99,41 @@ it('conserva decimales y producto', () => {
 	for (const topic of ['elevación', 'hora local', 'ubicación'])
 		expect(interpretCoti(topic).kind).toMatch(/Help$/);
 });
+
+it('mantiene el día de Cayo Hueso aunque cambie la fecha entre turnos', () => {
+	const request = interpretCoti(
+		'carga observaciones de ayer',
+		'',
+		new Date('2026-01-02T04:59:00Z')
+	);
+	expect(request).toEqual({ kind: 'askTime', date: '2025-12-31' });
+	if (request.kind !== 'askTime') throw Error('expected date');
+	for (const answer of [
+		'dame desde las 4pm',
+		'Dámelas desde las cuatro de la tarde, por favor.',
+		'4pm'
+	]) {
+		expect(interpretCoti(answer, request.date)).toEqual({
+			kind: 'load',
+			date: '2025-12-31',
+			from: '16:00'
+		});
+	}
+});
+it('usa días de calendario tras el cambio de hora', () => {
+	expect(
+		interpretCoti(
+			'carga las observaciones de ayer desde las 4pm',
+			'',
+			new Date('2026-03-09T04:30:00Z')
+		)
+	).toEqual({ kind: 'load', date: '2026-03-08', from: '16:00' });
+});
+it.each([
+	'dame desde las 4pm',
+	'no cargues observaciones de ayer',
+	'carga observaciones de ayer y hoy',
+	'carga observaciones de ayer del radar de Miami'
+])('evita cargas sin contexto o ambiguas %s', (input) =>
+	expect(interpretCoti(input).kind).toBe('unknown')
+);
