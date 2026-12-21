@@ -6,6 +6,8 @@
 	"scripts": {
 		"dev": "vite dev",
 		"coti:eval": "bash scripts/coti-dev.sh eval",
+		"coti:dataset": "node training/coti-mini/export.mjs && python3 training/coti-mini/notebook.py",
+		"coti:mini:eval": "python3 training/coti-mini/evaluate.py",
 		"coti:dev": "bash scripts/coti-dev.sh",
 		"build:assets": "node scripts/build-assets.mjs",
 		"build": "node scripts/build-assets.mjs && vite build",

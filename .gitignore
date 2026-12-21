@@ -30,3 +30,6 @@ vite.config.ts.timestamp-*
 
 # Volcados de Playwright MCP
 .playwright-mcp/
+
+# Synthetic corpus and local model evaluations
+/.coti/
