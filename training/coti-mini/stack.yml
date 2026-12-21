@@ -1,0 +1,45 @@
+version: '3.8'
+services:
+  llama-server:
+    image: ghcr.io/ggml-org/llama.cpp:server
+    command: >
+      -m /models/coti-mini-v1-Q4_K_M.gguf
+      --alias coti-mini-v1
+      --host 0.0.0.0
+      --port 8080
+      -c 1024
+      -t 2
+      --threads-batch 2
+      --parallel 1
+      --jinja
+      --chat-template-kwargs '{"enable_thinking":false}'
+    volumes:
+      - /opt/coti/models:/models:ro
+    networks:
+      - traefik-public
+    deploy:
+      replicas: 1
+      update_config:
+        order: stop-first
+        failure_action: rollback
+        monitor: 60s
+      restart_policy:
+        condition: on-failure
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 4G
+        reservations:
+          cpus: '1.0'
+          memory: 2G
+      labels:
+        - "traefik.enable=true"
+        - "traefik.swarm.network=traefik-public"
+        - "traefik.http.routers.llama-server.rule=Host(`llama.ladetec.com`)"
+        - "traefik.http.routers.llama-server.entrypoints=websecure"
+        - "traefik.http.routers.llama-server.tls=true"
+        - "traefik.http.services.llama-server.loadbalancer.server.port=8080"
+        - "traefik.http.routers.llama-server.middlewares=auth@swarm"
+networks:
+  traefik-public:
+    external: true
