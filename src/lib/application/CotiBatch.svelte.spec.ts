@@ -40,7 +40,7 @@ async function panel(model?: { label: string; ask: () => Promise<unknown> }, fir
 	await tick();
 	async function click(label: string) {
 		const button = Array.from(target.querySelectorAll('button')).find(
-			(b) => b.textContent?.trim() === label
+			(b) => b.textContent?.trim() === label || b.getAttribute('aria-label') === label
 		);
 		if (!button) throw Error(target.textContent ?? '');
 		button.click();
@@ -153,14 +153,17 @@ it.each(['429', 'network', 'extra', 'truncated', 'cancel'])(
 	}
 );
 
+let catalogDelay: Promise<void> | undefined;
 // Only resident files. Fail the test if the panel attempts any download.
 vi.mock('../aws-explorer/nexradS3', () => ({
-	listVolumeScans: async () =>
-		['Later', 'Early'].map((key, i) => ({
+	listVolumeScans: async () => {
+		await catalogDelay;
+		return ['Later', 'Early'].map((key, i) => ({
 			key,
 			timestamp: new Date(Date.UTC(2024, 11, 15, 19, 2 - i)),
 			sizeBytes: 1
-		})),
+		}));
+	},
 	fetchVolumeScanBytes: async () => {
 		throw Error('unexpected download');
 	}
@@ -291,3 +294,208 @@ it('valora solo pedidos registrados, permite cambiar y quitar el voto y avisa si
 		await p.close();
 	}
 });
+
+it('Coti Mini pide consentimiento, prioriza el intérprete local y confirma las propuestas', async () => {
+	localStorage.removeItem('coti.terms.mini.v1');
+	const ask = vi.fn(async () => ({ kind: 'list', date: '', from: '', text: '' }));
+	const p = await panel({ label: 'Coti Mini v1', ask });
+	try {
+		expect(p.target.textContent).toContain('Oracle');
+		await p.click('Aceptar y continuar');
+		p.target.querySelector<HTMLInputElement>('input[type=checkbox]')!.click();
+		await tick();
+		await p.send('PPI de la activa');
+		expect(ask).not.toHaveBeenCalled();
+		expect(p.onppi).not.toHaveBeenCalled();
+		await p.click('Cancelar');
+		await p.send('necesito consultar el inventario');
+		expect(ask).toHaveBeenCalledOnce();
+		expect(p.onlist).not.toHaveBeenCalled();
+	} finally {
+		localStorage.removeItem('coti.terms.mini.v1');
+		await p.close();
+	}
+});
+
+it('permite corregir fecha y cantidad sin ejecutar ni consultar a Oracle', async () => {
+	localStorage.setItem('coti.terms.mini.v1', 'accepted');
+	const ask = vi.fn(async () => ({}));
+	const p = await panel({ label: 'Coti Mini v1', ask });
+	try {
+		p.target.querySelector<HTMLInputElement>('input[type=checkbox]')!.click();
+		await tick();
+		await p.send('carga las últimas 5 observaciones');
+		expect(p.target.textContent).toContain('≤ 5');
+		await p.send('Mejor las de ayer');
+		await p.send('Sí, pero solo 3');
+		expect(p.target.textContent).toContain('≤ 3');
+		expect(ask).not.toHaveBeenCalled();
+		await p.click('Cancelar');
+		expect(p.target.textContent).not.toContain('≤ 3');
+	} finally {
+		localStorage.removeItem('coti.terms.mini.v1');
+		await p.close();
+	}
+});
+
+it('separa conversaciones y olvida la hora pendiente sin cerrar observaciones', async () => {
+	const users: { session: string; seq: number }[] = [];
+	vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
+		const event = JSON.parse(String(init.body));
+		if (event.role === 'user') users.push(event);
+		return new Response(null, { status: 204 });
+	});
+	const p = await panel();
+	try {
+		const consent = p.target.querySelector<HTMLInputElement>('input[type=checkbox]')!;
+		consent.click();
+		await tick();
+		await p.send('Carga 3 observaciones de ayer');
+		const field = p.target.querySelector<HTMLInputElement>('form input')!;
+		expect(field.placeholder).toBe('14:00');
+		field.value = '5pm';
+		field.dispatchEvent(new Event('input'));
+		await tick();
+		await p.click('Nueva conversación');
+		expect(field.placeholder).not.toBe('14:00');
+		expect(field.value).toBe('');
+		expect(p.target.querySelectorAll('[role=log] p')).toHaveLength(1);
+		expect(p.context.observations).toHaveLength(1);
+		expect(consent.checked).toBe(true);
+		await p.send('hola');
+		expect(users.map((u) => u.seq)).toEqual([1, 1]);
+		expect(users[0].session).not.toBe(users[1].session);
+	} finally {
+		vi.unstubAllGlobals();
+		await p.close();
+	}
+});
+
+it('descarta la propuesta al iniciar otro chat y mantiene el modo híbrido', async () => {
+	localStorage.setItem('coti.terms.mini.v1', 'accepted');
+	const ask = vi.fn(async () => ({}));
+	const p = await panel({ label: 'Coti Mini v1', ask });
+	try {
+		const enabled = p.target.querySelector<HTMLInputElement>('input[type=checkbox]')!;
+		enabled.click();
+		await tick();
+		await p.send('Carga las últimas 5 observaciones');
+		expect(p.target.textContent).toContain('≤ 5');
+		await p.click('Nueva conversación');
+		expect(p.target.textContent).not.toContain('≤ 5');
+		expect(enabled.checked).toBe(true);
+		await p.send('Carga las últimas 3 observaciones');
+		expect(p.target.textContent).toContain('≤ 3');
+		expect(ask).not.toHaveBeenCalled();
+	} finally {
+		localStorage.removeItem('coti.terms.mini.v1');
+		await p.close();
+	}
+});
+
+it('corrige el día y la cantidad antes de confirmar y retoma el PPI original tras cargar ubicaciones', async () => {
+	localStorage.setItem('coti.terms.mini.v1', 'accepted');
+	const ask = vi.fn(async () => ({}));
+	const p = await panel({ label: 'Coti Mini v1', ask });
+	try {
+		p.target.querySelector<HTMLInputElement>('input[type=checkbox]')!.click();
+		await tick();
+		await p.send('Carga observaciones de ayer');
+		await p.send('no, mejor de hoy');
+		await p.send('2pm');
+		await p.send('sí, solo carga 3');
+		expect(p.target.textContent?.replace(/\s+/g, ' ')).toContain('14:00 (America/New_York) · ≤ 3');
+		await p.click('Cancelar');
+		const obs = p.context.observations[0].observation;
+		obs.site.code = 'KBYX';
+		obs.site.lat = NaN;
+		p.loadSites.mockImplementation(async () => {
+			Object.assign(p.sites, { KBYX: { lat: 24.6, lon: -81.7 } });
+			p.context.observations.push({ observation: observation('Other', 3) });
+			p.context.activeObservationId = 'Other';
+		});
+		await p.send('abre un ppi de la primera q bajaste');
+		await p.click('Confirmar');
+		expect(p.onppi).not.toHaveBeenCalled();
+		await p.click('Cargar ubicaciones y abrir el PPI');
+		await vi.waitFor(() =>
+			expect(p.onppi).toHaveBeenCalledWith(expect.objectContaining({ observationId: 'Local' }))
+		);
+		expect(ask).not.toHaveBeenCalled();
+	} finally {
+		localStorage.removeItem('coti.terms.mini.v1');
+		await p.close();
+	}
+});
+
+it('separa los ajustes del chat y conserva el borrador al volver', async () => {
+	const p = await panel();
+	try {
+		const settings = p.target.querySelector<HTMLElement>('.preferences')!;
+		const chat = p.target.querySelector<HTMLElement>('.conversation')!;
+		const input = chat.querySelector('input')!;
+		input.value = 'mi borrador';
+		input.dispatchEvent(new Event('input'));
+		expect(settings.hidden).toBe(true);
+		await p.click('Ajustes de Coti');
+		expect(chat.hidden).toBe(true);
+		expect(settings.hidden).toBe(false);
+		expect(settings.querySelector('input[type=date]')).toBeTruthy();
+		await p.click('Volver al chat');
+		expect(chat.hidden).toBe(false);
+		expect(input.value).toBe('mi borrador');
+	} finally {
+		await p.close();
+	}
+});
+
+it.each(['finish', 'cancel', 'remove'])(
+	'admite mensajes durante una descarga lenta (%s)',
+	async (mode) => {
+		const p = await panel();
+		let release!: () => void;
+		catalogDelay = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		try {
+			p.context.observations.push(
+				...['Early', 'Later'].map((fileName, i) => ({
+					fileName,
+					observation: observation(fileName, i)
+				}))
+			);
+			await p.send('Carga observaciones del 2024-12-15 desde las 14:00');
+			const input = p.target.querySelector<HTMLInputElement>('.composer input')!;
+			expect(input.disabled).toBe(false);
+			await p.send('PPI de la primera');
+			expect(p.target.textContent).toContain('Al terminar la descarga');
+			await p.send('¿Qué es un PPI?');
+			expect(p.target.querySelector('[role=log]')?.textContent).toContain('¿Qué es un PPI?');
+			expect(p.onppi).not.toHaveBeenCalled();
+			if (mode === 'cancel') await p.click('Cancelar');
+			if (mode === 'remove') await p.click('Quitar de la cola');
+			if (mode === 'finish') {
+				input.value = 'otra consulta';
+				input.dispatchEvent(new Event('input'));
+				await tick();
+			}
+			release();
+			await vi.waitFor(() => expect(p.target.textContent).not.toContain('Al terminar la descarga'));
+			if (mode === 'finish') {
+				await vi.waitFor(() =>
+					expect(p.onppi).toHaveBeenCalledExactlyOnceWith(
+						expect.objectContaining({ observationId: 'Early' })
+					)
+				);
+				expect(input.value).toBe('otra consulta');
+			} else {
+				await vi.waitFor(() => expect(input.value).toBe('PPI de la primera'));
+				expect(p.onppi).not.toHaveBeenCalled();
+			}
+		} finally {
+			release();
+			catalogDelay = undefined;
+			await p.close();
+		}
+	}
+);

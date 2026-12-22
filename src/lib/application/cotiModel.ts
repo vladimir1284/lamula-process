@@ -1,9 +1,8 @@
 import { validPpi, type Ppi } from './cotiTarget';
-import { validBatch } from './cotiTools';
+import { validBatch, type Batch } from './cotiTools';
 
 export const kinds = ['answer', 'askTime', 'reset', 'load', 'next', 'ppi', 'list'] as const;
-export type Proposal =
-	{ kind: 'load'; date: string; from: string } | { kind: 'next' | 'list' } | Ppi;
+export type Proposal = ({ kind: 'load' } & Batch) | { kind: 'next' | 'list' } | Ppi;
 export function parseDecision(raw: unknown) {
 	if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw Error('invalid');
 	const data = raw as Record<string, unknown>;

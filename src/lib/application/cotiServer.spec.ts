@@ -291,3 +291,29 @@ it('mantiene una valoración por pedido sin alterar las marcas de revisión', as
 		db.close();
 	}
 });
+
+import { inferMini } from '../../../scripts/cotiServer';
+import { vi } from 'vitest';
+it('sends only the trained Mini fields to Oracle and validates its decision', async () => {
+	vi.stubEnv('COTI_MINI_USER', 'fake')
+		.stubEnv('COTI_MINI_PASSWORD', 'fake')
+		.stubEnv('COTI_MINI_URL', 'https://llama.ladetec.com/v1')
+		.stubEnv('COTI_MINI_MODEL', 'coti-mini-v1');
+	try {
+		const decision = await inferMini({ ...input, files: ['private'] }, async (url, opts) => {
+			expect(url).toBe('https://llama.ladetec.com/v1/chat/completions');
+			expect(opts?.redirect).toBe('error');
+			const body = JSON.parse(String(opts?.body));
+			expect(body.messages).toHaveLength(2);
+			expect(JSON.parse(body.messages[1].content)).toEqual(input);
+			return reply(load);
+		});
+		expect(decision).toEqual(load);
+		await expect(inferMini(input, async () => reply({ ...load, extra: true }))).rejects.toThrow();
+		await expect(inferMini(input, async () => reply(load, 'length'))).rejects.toThrow();
+		vi.stubEnv('COTI_MINI_URL', 'https://other.example/v1');
+		await expect(inferMini(input, async () => reply(load))).rejects.toThrow();
+	} finally {
+		vi.unstubAllEnvs();
+	}
+});

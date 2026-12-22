@@ -1,7 +1,7 @@
 import type { PpiBlock } from './cotiModel';
 export class ModelRateLimit extends Error {}
 
-const label = import.meta.env.DEV && import.meta.env.COTI_MODEL;
+const label = (import.meta.env.DEV || import.meta.env.COTI_PREVIEW) && import.meta.env.COTI_MODEL;
 export const devModel = label
 	? {
 			label,

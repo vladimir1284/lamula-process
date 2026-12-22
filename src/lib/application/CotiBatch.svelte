@@ -15,6 +15,8 @@
 		type PpiBlock,
 		type Proposal
 	} from './cotiModel';
+	import { reviseBatch } from './cotiContext';
+	import type { Batch } from './cotiTools';
 	import { interpretCoti } from './cotiChat';
 
 	import { _ } from '$lib/i18n';
@@ -53,13 +55,15 @@
 			) => Promise<unknown>;
 		};
 	} = $props();
-	let localDate = $state('2024-12-15');
-	let from = $state('14:00');
+	const defaultDate = '2024-12-15';
+	const defaultFrom = '14:00';
+	let localDate = $state(defaultDate);
+	let from = $state(defaultFrom);
 	let controller = $state<AbortController>();
 	let done = $state(0);
 	let total = $state(0);
 	let batchItems = $state.raw<BatchSlot[]>([]);
-	let catalogFor = $state('');
+	let pendingMap = $state.raw<{ action: Ppi; observation: WeakRef<Observation> }>();
 	let loadingSites = $state(false);
 	function snapshot() {
 		const { observations, activeObservationId } = actor.getSnapshot().context;
@@ -79,10 +83,15 @@
 	let failure = $state('');
 	let empty = $state(false);
 	let cancelled = $state(false);
+	let lastBatch = $state.raw<Batch>();
+	let latest = $state(false);
+	let limit = $state<number>(batchPolicy.limit);
+	let pendingLimit = $state<number>();
 	let previous = $state('');
 	const used = new SvelteSet<string>();
 
 	let draft = $state('');
+	let queued = $state('');
 	let pendingDate = $state('');
 	type Rating = 'helpful' | 'unhelpful';
 	type Turn = {
@@ -100,7 +109,11 @@
 		import.meta.env.DEV &&
 		typeof window !== 'undefined' &&
 		['localhost', '127.0.0.1'].includes(window.location.hostname);
-	const termsKey = 'coti.terms.v2';
+	const preview = import.meta.env.COTI_PREVIEW;
+	const canRecord = localReview || preview;
+	const historyUrl = preview ? '/api/coti/feedback' : '/api/coti/local-history';
+	const mini = $derived(model?.label === 'Coti Mini v1');
+	const termsKey = $derived(mini ? 'coti.terms.mini.v1' : 'coti.terms.v2');
 	function hasAccepted() {
 		try {
 			return localStorage.getItem(termsKey) === 'accepted';
@@ -118,6 +131,11 @@
 			/* Keep the choice in memory when storage is unavailable. */
 		}
 		if (!value) {
+			settings = false;
+			lastBatch = undefined;
+			proposal = undefined;
+			pendingDate = '';
+			pendingLimit = undefined;
 			session = '';
 			enabled = false;
 		}
@@ -126,15 +144,15 @@
 	let seq = 0;
 	let historyError = $state(false);
 	function record(role: 'user' | 'coti' | 'event', text: string) {
-		if (!accepted || !localReview || !session) return;
+		if (!accepted || !canRecord || !session) return;
 		const event = {
 			session,
 			seq: ++seq,
-			mode: enabled && model ? 'openrouter' : 'local',
+			mode: enabled && model ? (mini ? 'mini' : 'openrouter') : 'local',
 			role,
 			text
 		};
-		const saved = fetch('/api/coti/local-history', {
+		const saved = fetch(historyUrl, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify(event),
@@ -158,7 +176,7 @@
 		try {
 			if (!(await turn.saved)) throw Error('history');
 			if (turn.session !== session || !accepted) return;
-			const result = await fetch('/api/coti/local-history', {
+			const result = await fetch(historyUrl, {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify({ op: 'rate', session, seq: turn.seq, rating }),
@@ -192,14 +210,18 @@
 			previous: () => {
 				if (!previous || pendingDate || !used.size) return;
 				const [date, from] = previous.split('T');
-				return { date, from };
+				return { date, from, latest, limit };
 			},
 			canOpen: () => !pendingDate && !loadingSites,
 			load: async (batch, continuing) => {
+				latest = batch.latest ?? false;
+				limit = batch.limit ?? batchPolicy.limit;
 				localDate = batch.date;
 				from = batch.from;
 				if (!continuing) previous = '';
-				return run();
+				const result = await run();
+				if (result === 'ok') lastBatch = batch;
+				return result;
 			},
 			list: () => onlist(),
 			canList: () => snapshot().open.length > 0,
@@ -211,22 +233,109 @@
 	async function dispatch(input: unknown, pinned?: Observation) {
 		failure = '';
 		const status = await tools.execute(input, pinned);
-		record('event', 'tool · ' + status);
+		record('event', 'tool · ' + status + ' · ' + JSON.stringify(input));
+		// Wait until execute has released its lock and the complete batch is available.
+		if (queued && !controller) {
+			const message = queued;
+			queued = '';
+			if (status === 'ok' && open && accepted) {
+				await processMessage(message);
+			} else if (!draft) {
+				draft = message;
+				say($_('coti.returnedDraft'));
+			} else {
+				say($_('coti.notSent') + ' ' + message);
+			}
+		}
 		if (status === 'missing') say($_('coti.needBatch'));
 		if (status === 'invalid' || status === 'busy') say($_('coti.unknown'));
 		if (status === 'failed' && !failure) say($_('coti.failed'));
 	}
 
+	let settings = $state(false);
 	let enabled = $state(false);
+	let hybrid = $state(true);
 	let thinking = $state(false);
 	let proposal = $state.raw<Proposal>();
 	let pinned = $state.raw<Observation>();
 	let lastInference = $state('');
-	async function chat() {
-		if (!accepted || !draft.trim() || controller || thinking || proposal) return;
+	let messageInput = $state<HTMLInputElement>();
+	function newConversation() {
+		if (thinking || controller || loadingSites) return;
+		settings = false;
+		if (session) session = crypto.randomUUID();
+		seq = 0;
+		historyError = false;
+		messages = [];
+		queued = draft = pendingDate = previous = '';
+		proposal = pinned = lastBatch = undefined;
+		pendingLimit = undefined;
+		localDate = defaultDate;
+		from = defaultFrom;
+		limit = batchPolicy.limit;
+		latest = empty = cancelled = false;
+		done = total = 0;
+		batchItems = [];
+		used.clear();
+		pendingMap = undefined;
+		failure = lastInference = '';
+		tools.clear();
+		void tick().then(() => messageInput?.focus());
+	}
+
+	function immediate(message: string) {
+		// i18n-ignore User input patterns, never rendered.
+		if (/^(?:progreso|estado|¿?(?:cu[aá]ntas van|c[oó]mo va(?: la descarga)?)[?]?)$/i.test(message))
+			return total ? $_('coti.progress') + ' ' + done + ' / ' + total : $_('coti.search');
+		const action = interpretCoti(message);
+		switch (action.kind) {
+			case 'help':
+			case 'timeHelp':
+			case 'locationHelp':
+			case 'elevationHelp':
+			case 'explain':
+				return $_('coti.' + action.kind);
+		}
+	}
+	const blocked = $derived(loadingSites || thinking || (!!proposal && proposal.kind !== 'load'));
+	const canSend = $derived(!!draft.trim() && !blocked && (!queued || !!immediate(draft.trim())));
+	function chat() {
+		if (!accepted || !canSend) return;
 		const message = draft.trim();
-		say(draft.trim(), true);
 		draft = '';
+		if (controller) {
+			const reply = immediate(message);
+			if (reply) {
+				say(message, true);
+				say(reply);
+			} else {
+				queued = message;
+			}
+			return;
+		}
+		void processMessage(message);
+	}
+
+	async function processMessage(message: string) {
+		say(message, true);
+		if (pendingMap && /^(?:hazlo|adelante|carga las ubicaciones)[.!]?$/i.test(message)) {
+			await addSites();
+			return;
+		}
+		pendingMap = undefined;
+		const revision = reviseBatch(
+			message,
+			proposal?.kind === 'load' ? proposal : pendingDate ? undefined : lastBatch
+		);
+		if (revision) {
+			proposal = revision;
+			record('event', 'revision · ' + JSON.stringify(revision));
+			return;
+		}
+		if (proposal) {
+			say($_('coti.editLoad'));
+			return;
+		}
 		if (enabled && model) {
 			if (containsLocation(message)) {
 				say($_('coti.locationHelp'));
@@ -239,19 +348,40 @@
 			let outcome = 'failed';
 			let used = '';
 			try {
-				const decision = parseDecision(
-					await model.ask(message, pendingDate, (id) => (used = id + ' · '))
-				);
+				const local =
+					mini && hybrid
+						? interpretCoti(message, pendingDate, new Date(), pendingLimit)
+						: undefined;
+				if (local && local.kind !== 'unknown') {
+					used = 'Local · ';
+					if (local.kind === 'ppi') local.target ??= batchItems.length ? 'first' : 'active';
+					switch (local.kind) {
+						case 'explain':
+						case 'timeHelp':
+						case 'locationHelp':
+						case 'help':
+						case 'elevationHelp':
+							outcome = local.kind;
+							say($_('coti.' + local.kind));
+							return;
+					}
+				}
+				const decision =
+					local && local.kind !== 'unknown'
+						? local
+						: parseDecision(await model.ask(message, pendingDate, (id) => (used = id + ' · ')));
 				outcome = decision.kind;
 				switch (decision.kind) {
 					case 'answer':
 						say(decision.text);
 						break;
 					case 'askTime':
+						pendingLimit = 'limit' in decision ? decision.limit : undefined;
 						pendingDate = decision.date;
 						say(decision.date + ' · ' + $_('coti.askTime'));
 						break;
 					case 'reset':
+						pendingLimit = undefined;
 						pendingDate = '';
 						say($_('coti.reset'));
 						break;
@@ -303,16 +433,23 @@
 				} else say($_('coti.modelError'));
 			} finally {
 				lastInference =
-					used + version + ' · ' + outcome + ' · ' + Math.round(performance.now() - start) + ' ms';
+					used +
+					(mini ? 'mini-v1' : version) +
+					' · ' +
+					outcome +
+					' · ' +
+					Math.round(performance.now() - start) +
+					' ms';
 				record('event', lastInference);
 				thinking = false;
 			}
 			return;
 		}
-		const action = interpretCoti(message, pendingDate);
+		const action = interpretCoti(message, pendingDate, new Date(), pendingLimit);
 		record('event', action.kind);
 		switch (action.kind) {
 			case 'askTime':
+				pendingLimit = action.limit;
 				pendingDate = action.date;
 				say(action.date + ' · ' + $_('coti.askTime'));
 				return;
@@ -327,6 +464,7 @@
 				else void dispatch(action);
 				return;
 			case 'reset':
+				pendingLimit = undefined;
 				pendingDate = '';
 				say($_('coti.reset'));
 				return;
@@ -341,21 +479,33 @@
 
 	async function run() {
 		if (controller) return 'failed' as const;
+		pendingLimit = undefined;
 		pendingDate = '';
-		say($_('coti.search') + ' KBYX · ' + localDate + ' · ' + from);
+		say(
+			$_('coti.search') +
+				' KBYX · ' +
+				localDate +
+				' · ' +
+				(latest ? $_('coti.latest') : from) +
+				' · ≤ ' +
+				limit
+		);
 		const task = new AbortController();
 		controller = task;
 		const search = localDate + 'T' + from;
 		if (search !== previous) used.clear();
 		previous = search;
 		done = total = 0;
-		catalogFor = failure = '';
+		pendingMap = undefined;
+		failure = '';
 		batchItems = [];
 		empty = cancelled = false;
 		try {
 			const { scans } = await planNexradBatch(
 				{
 					...batchPolicy,
+					latest,
+					limit,
 					localDate,
 					from,
 					signal: task.signal
@@ -372,8 +522,21 @@
 				batchItems = [...batchItems, batchSlot(obs)];
 				done++;
 			});
-		} catch {
-			if (!task.signal.aborted) failure = $_('coti.failed');
+		} catch (error) {
+			if (!task.signal.aborted)
+				failure =
+					$_(
+						!total
+							? 'coti.catalogFailed'
+							: error instanceof TypeError ||
+								  (error instanceof Error && error.message.startsWith('Failed to download'))
+								? 'coti.downloadFailed'
+								: 'coti.readFailed'
+					) +
+					' · ' +
+					done +
+					'/' +
+					total;
 		} finally {
 			cancelled = task.signal.aborted;
 			controller = undefined;
@@ -389,7 +552,7 @@
 		return empty ? ('empty' as const) : ('ok' as const);
 	}
 	function showPpi(action: Ppi, pinned?: Observation) {
-		catalogFor = '';
+		pendingMap = undefined;
 		const obs = pinned ?? locate(action);
 		if (!obs) return false;
 		if (!snapshot().open.includes(obs)) {
@@ -414,13 +577,13 @@
 		}
 		const result = cotiLocation(obs.site, sites);
 		const { key } = result;
-		failure = catalogFor = '';
+		failure = '';
 		if (result.kind === 'noKey') {
 			failure = $_('coti.noKey');
 			return false;
 		}
 		if (result.kind === 'catalog') {
-			catalogFor = obs.id;
+			pendingMap = { action, observation: new WeakRef(obs) };
 			say(key + ' · ' + $_('coti.catalog'));
 			return 'location' as const;
 		}
@@ -436,16 +599,27 @@
 		return true;
 	}
 	async function addSites() {
+		if (!pendingMap || loadingSites || controller || thinking || proposal) return;
+		const request = pendingMap;
 		loadingSites = true;
 		try {
 			await loadSites();
-			catalogFor = '';
-			say($_('coti.loadedSites'));
+			await tick();
 		} catch {
 			say($_('coti.siteError'));
+			return;
 		} finally {
 			loadingSites = false;
 		}
+		if (request !== pendingMap) return;
+		pendingMap = undefined;
+		const observation = request.observation.deref();
+		if (!observation || !snapshot().open.includes(observation)) {
+			say($_('coti.missing'));
+			return;
+		}
+		say($_('coti.loadedSites'));
+		await dispatch(request.action, observation);
 	}
 </script>
 
@@ -455,19 +629,47 @@
 		class="glass-panel fixed top-16 right-3 z-[900] max-h-[calc(100vh-5rem)] w-[min(27rem,95vw)] overflow-auto rounded-xl shadow-xl"
 	>
 		<header
-			class="flex items-center justify-between border-b border-outline-variant bg-surface-container-high px-4 py-2"
+			class="sticky top-0 z-10 flex items-center gap-1 border-b border-outline-variant bg-surface-container-high px-3 py-2"
 		>
-			<strong class="flex items-center gap-2"
-				><img src="/coti.png" alt="" width="40" height="40" />{$_('coti.title')}</strong
+			<img src="/coti.png" alt="" width="34" height="34" />
+			<div class="min-w-0 flex-1 leading-tight">
+				<strong>{settings ? $_('coti.settings') : 'Coti'}</strong>
+				<div class="truncate text-xs text-on-surface-variant">
+					{$_('coti.radarName')}{session ? ' · ' + $_('coti.recording') : ''}
+				</div>
+			</div>
+			{#if accepted}
+				<button
+					type="button"
+					class="icon"
+					title={$_('coti.newConversation')}
+					aria-label={$_('coti.newConversation')}
+					disabled={thinking || !!controller || loadingSites}
+					onclick={newConversation}
+					><span aria-hidden="true" class="material-symbols-outlined">add</span></button
+				>
+				<button
+					type="button"
+					class="icon"
+					title={$_(settings ? 'coti.backChat' : 'coti.settings')}
+					aria-label={$_(settings ? 'coti.backChat' : 'coti.settings')}
+					aria-expanded={settings}
+					onclick={() => (settings = !settings)}
+					><span aria-hidden="true" class="material-symbols-outlined"
+						>{settings ? 'arrow_back' : 'settings'}</span
+					></button
+				>
+			{/if}
+			<button class="icon" aria-label={$_('common.close')} onclick={onclose}
+				><span class="material-symbols-outlined" aria-hidden="true">close</span></button
 			>
-			<button aria-label={$_('common.close')} onclick={onclose}>×</button>
 		</header>
-		<div class="grid gap-4 p-5 text-sm">
+		<div class="grid gap-3 p-4 text-sm">
 			{#if !accepted}
 				<h2 class="font-semibold">{$_('coti.termsTitle')}</h2>
 				<p>{$_('coti.termsScope')}</p>
-				{#if localReview}<p>{$_('coti.termsHistory')}</p>{/if}
-				{#if model}<p>{$_('coti.termsAI')}</p>{/if}
+				{#if canRecord}<p>{$_('coti.termsHistory')}</p>{/if}
+				{#if model}<p>{mini ? $_('coti.termsMini') : $_('coti.termsAI')}</p>{/if}
 				{#if typeof window !== 'undefined' && window.location.hostname.endsWith('.trycloudflare.com')}<p
 					>
 						{$_('coti.termsTunnel')}
@@ -480,206 +682,275 @@
 					<button type="button" onclick={onclose}>{$_('coti.decline')}</button>
 				</div>
 			{:else}
-				{#if model}
-					<label
-						><input
-							type="checkbox"
-							disabled={thinking || !!controller || !!proposal}
-							bind:checked={enabled}
-						/>
-						{model.label} · {$_('coti.modelNotice')}</label
-					>
-				{/if}
-				{#if localReview}
-					<label
-						><input
-							type="checkbox"
-							checked={!!session}
-							onchange={(e) => {
-								session = e.currentTarget.checked ? crypto.randomUUID() : '';
-								seq = 0;
-								historyError = false;
-							}}
-						/>
-						{$_('coti.record')}</label
-					>
-					<button
-						type="button"
-						onclick={() => window.open('/coti-review', '_blank', 'noopener')}
-						class="underline">{$_('coti.review')}</button
-					>
+				<div hidden={settings} class="conversation">
 					{#if historyError}<p role="alert">{$_('coti.historyError')}</p>{/if}
-				{/if}
-				<div role="log" bind:this={log} class="grid max-h-48 gap-2 overflow-y-auto">
-					<p>{$_('coti.greeting')}</p>
-					{#each messages as message, i (message)}
-						{@const turn = message.turn}
-						<p
-							class="max-w-[90%] rounded-lg bg-surface-container-high px-3 py-2 break-words"
-							class:justify-self-end={message.user}
-						>
-							<strong>{message.user ? $_('coti.you') : 'Coti'}</strong> · {message.text}
-						</p>
-						{#if turn && turn.session === session && (!messages[i + 1] || messages[i + 1].user) && (i < messages.length - 1 || !thinking)}
-							<div
-								class="flex flex-wrap items-center gap-2 text-xs"
-								role="group"
-								aria-label={$_('coti.rate')}
+					<div
+						role="log"
+						bind:this={log}
+						class="grid max-h-[min(48vh,26rem)] content-start gap-2 overflow-y-auto"
+					>
+						{#if !messages.length}<p class="py-3 text-on-surface-variant">
+								{$_('coti.greeting')}
+							</p>{/if}
+						{#each messages as message, i (message)}
+							{@const turn = message.turn}
+							<p
+								class="max-w-[90%] rounded-lg bg-surface-container-high px-3 py-2 break-words"
+								class:outgoing={message.user}
 							>
-								<span>{$_('coti.rate')}</span>
-								{#each ['helpful', 'unhelpful'] as const as choice}
-									<button
-										type="button"
-										class="aria-pressed:text-on-primary rounded-full border px-2 py-1 aria-pressed:bg-primary"
-										aria-pressed={turn.rating === choice}
-										disabled={turn.saving}
-										onclick={() => rate(turn, choice)}
-									>
-										{choice === 'helpful' ? '👍' : '👎'}
-										{$_('coti.' + choice)}
-									</button>
-								{/each}
-								<span role="status"
-									>{turn.error
-										? $_('coti.rateError')
-										: turn.saving
-											? $_('coti.saving')
-											: turn.rating
-												? $_('coti.rated')
-												: ''}</span
+								<span class="sr-only"
+									>{message.user ? $_('coti.you') : 'Coti'} ·
+								</span>{message.text}
+							</p>
+							{#if turn && turn.session === session && (!messages[i + 1] || messages[i + 1].user) && (i < messages.length - 1 || !thinking)}
+								<div
+									class="flex flex-wrap items-center gap-2 text-xs"
+									role="group"
+									aria-label={$_('coti.rate')}
 								>
-							</div>
-						{/if}
-					{/each}
-				</div>
-				{#if catalogFor && !proposal && !thinking && !controller}
-					<button disabled={loadingSites} onclick={addSites}>{$_('coti.loadSites')}</button>
-				{/if}
-				<form
-					class="flex gap-2"
-					onsubmit={(event) => {
-						event.preventDefault();
-						chat();
-					}}
-				>
-					<input
-						class="min-w-0 flex-1 rounded border p-2"
-						aria-label={$_('coti.send')}
-						placeholder={pendingDate ? '14:00' : $_('coti.example')}
-						bind:value={draft}
-						disabled={thinking || !!proposal || !!controller}
-						maxlength="400"
-					/>
-					<button type="submit" disabled={thinking || !!proposal || !!controller || !draft.trim()}
-						>{$_('coti.send')}</button
-					>
-				</form>
-				{#if thinking}<p role="status">{$_('coti.thinking')}</p>{/if}
-				{#if proposal}
-					<div class="rounded border p-3">
-						<p>
-							{#if proposal.kind === 'ppi' && pinned}
-								{$_('coti.' + (proposal.target ?? 'first'))} · {pinned.site.code ||
-									pinned.site.name} ·
-								{pinned.timestamp} · {$_('coti.' + (proposal.product ?? 'dBZ'))} · {proposal.elevation ===
-								undefined
-									? $_('coti.lowest')
-									: proposal.elevation + '°'}
-							{:else}{$_('coti.' + proposal.kind)}{proposal.kind === 'list' ? '' : ' · KBYX'}{/if}
-							{#if proposal.kind === 'load'}
-								· {proposal.date} · {proposal.from} (America/New_York){/if}
-						</p>
-						<button
-							onclick={() => {
-								record('event', 'confirmed');
-								const action = proposal;
-								proposal = undefined;
-								void dispatch(action, pinned);
-								pinned = undefined;
-							}}>{$_('coti.confirm')}</button
-						>
-						<button
-							onclick={() => {
-								record('event', 'cancelled');
-								proposal = undefined;
-								pinned = undefined;
-							}}>{$_('coti.cancel')}</button
-						>
-					</div>
-				{/if}
-				<p>{$_('coti.description')}</p>
-				<form
-					class="flex flex-wrap items-end gap-3"
-					onsubmit={(event) => {
-						event.preventDefault();
-						void dispatch(
-							previous === localDate + 'T' + from && done && !pendingDate
-								? { kind: 'next' }
-								: { kind: 'load', date: localDate, from }
-						);
-					}}
-				>
-					<label class="grid gap-1"
-						>{$_('coti.date')}<input
-							class="rounded border p-2"
-							type="date"
-							required
-							bind:value={localDate}
-							disabled={thinking || !!proposal || !!controller}
-						/></label
-					>
-					<label class="grid gap-1"
-						>{$_('coti.time')}<input
-							class="rounded border p-2"
-							type="time"
-							required
-							bind:value={from}
-							disabled={thinking || !!proposal || !!controller}
-						/></label
-					>
-					{#if controller}
-						<button type="button" onclick={() => controller?.abort()}>{$_('coti.cancel')}</button>
-					{:else}
-						<button disabled={thinking || !!proposal} type="submit"
-							>{previous === localDate + 'T' + from && done
-								? $_('coti.next')
-								: $_('coti.load')}</button
-						>
-					{/if}
-				</form>
-				<div aria-live="polite">
-					{#if controller && !total}{$_('coti.search')}{/if}
-					{#if total}
-						<progress class="w-full" max={total} value={done}></progress>
-						{$_('coti.ready')}
-						{done} / {total}
-					{/if}
-					{#if empty}{$_('coti.empty')}{/if}
-					{#if cancelled}{$_('coti.cancelled')}{/if}
-					{#if failure}<p role="alert">{failure}</p>{/if}
-				</div>
-				{#if (batchItems.length || activeId) && !controller && !thinking && !proposal}
-					<div class="flex flex-wrap gap-3">
-						<button onclick={() => void dispatch({ kind: 'list' })}>{$_('coti.list')}</button>
-						{#each ['first', 'second', 'last', 'active', 'back', 'forward'] as position (position)}
-							<button onclick={() => void dispatch({ kind: 'ppi', target: position })}
-								>{$_('coti.' + position)}</button
-							>
+									{#each ['helpful', 'unhelpful'] as const as choice}
+										<button
+											type="button"
+											class="vote"
+											aria-label={$_('coti.' + choice)}
+											title={$_('coti.' + choice)}
+											aria-pressed={turn.rating === choice}
+											disabled={turn.saving}
+											onclick={() => rate(turn, choice)}
+										>
+											<span aria-hidden="true" class="material-symbols-outlined"
+												>{choice === 'helpful' ? 'thumb_up' : 'thumb_down'}</span
+											>
+										</button>
+									{/each}
+									<span role="status"
+										>{turn.error
+											? $_('coti.rateError')
+											: turn.saving
+												? $_('coti.saving')
+												: turn.rating
+													? $_('coti.rated')
+													: ''}</span
+									>
+								</div>
+							{/if}
 						{/each}
 					</div>
-				{/if}
-				<button
-					type="button"
-					disabled={thinking || !!controller || !!proposal}
-					onclick={() => setTerms(false)}>{$_('coti.termsReset')}</button
-				>
+					{#if pendingMap && !proposal && !thinking && !controller}
+						<button disabled={loadingSites} onclick={addSites}>{$_('coti.loadSites')}</button>
+					{/if}
+
+					{#if thinking}<p role="status">{$_('coti.thinking')}</p>{/if}
+					{#if proposal}
+						<div class="rounded border p-3">
+							<p>
+								{#if proposal.kind === 'ppi' && pinned}
+									{$_('coti.' + (proposal.target ?? 'first'))} · {pinned.site.code ||
+										pinned.site.name} ·
+									{pinned.timestamp} · {$_('coti.' + (proposal.product ?? 'dBZ'))} · {proposal.elevation ===
+									undefined
+										? $_('coti.lowest')
+										: proposal.elevation + '°'}
+								{:else}{$_(
+										proposal.kind === 'load' ? 'coti.proposedLoad' : 'coti.' + proposal.kind
+									)}{proposal.kind === 'list' ? '' : ' · KBYX'}{/if}
+								{#if proposal.kind === 'load'}
+									· {proposal.date} · {proposal.latest ? $_('coti.latest') : proposal.from} (America/New_York)
+									· ≤ {proposal.limit ?? batchPolicy.limit}{/if}
+							</p>
+							<button
+								onclick={() => {
+									record('event', 'confirmed');
+									const action = proposal;
+									proposal = undefined;
+									void dispatch(action, pinned);
+									pinned = undefined;
+								}}>{$_('coti.confirm')}</button
+							>
+							<button
+								onclick={() => {
+									record('event', 'cancelled');
+									if (proposal?.kind === 'load') {
+										pendingDate = '';
+										pendingLimit = undefined;
+									}
+									proposal = undefined;
+									pinned = undefined;
+								}}>{$_('coti.cancel')}</button
+							>
+						</div>
+					{/if}
+					{#if controller}<div aria-live="polite" class="flex items-center gap-2">
+							{#if total}<progress class="min-w-0 flex-1" max={total} value={done}></progress>{done} /
+								{total}{/if}
+							<button onclick={() => controller?.abort()}>{$_('coti.cancel')}</button>
+						</div>{/if}
+					{#if queued}
+						<div
+							class="flex items-center gap-2 rounded-lg bg-surface-container-high px-3 py-2 text-xs"
+							role="status"
+						>
+							<div class="min-w-0 flex-1">
+								<strong>{$_('coti.afterLoad')}</strong>
+								<p class="break-words">{queued}</p>
+							</div>
+							<button
+								type="button"
+								class="icon"
+								aria-label={$_('coti.removeQueued')}
+								title={$_('coti.removeQueued')}
+								onclick={() => {
+									if (!draft) draft = queued;
+									queued = '';
+									messageInput?.focus();
+								}}><span class="material-symbols-outlined" aria-hidden="true">close</span></button
+							>
+						</div>
+					{/if}
+					{#if failure && messages.at(-1)?.text !== failure}<p role="alert">{failure}</p>{/if}
+					<form
+						class="composer flex items-center gap-2 rounded-2xl border border-outline-variant p-1"
+						onsubmit={(event) => {
+							event.preventDefault();
+							chat();
+						}}
+					>
+						<input
+							class="min-w-0 flex-1 px-3 py-2 outline-none"
+							aria-label={$_('coti.send')}
+							placeholder={controller
+								? $_('coti.duringLoad')
+								: pendingDate
+									? '14:00'
+									: $_('coti.example')}
+							bind:this={messageInput}
+							bind:value={draft}
+							maxlength="400"
+						/>
+						<button
+							type="submit"
+							class="icon send"
+							aria-label={$_('coti.send')}
+							disabled={!canSend}
+							title={$_(controller && !immediate(draft.trim()) ? 'coti.afterLoad' : 'coti.send')}
+							><span aria-hidden="true" class="material-symbols-outlined">arrow_upward</span
+							></button
+						>
+					</form>
+				</div>
+				<div hidden={!settings} class="preferences">
+					{#if model}
+						<label
+							><input
+								type="checkbox"
+								disabled={loadingSites || thinking || !!controller || !!proposal}
+								bind:checked={enabled}
+							/>
+							{model.label} · {$_('coti.modelNotice')}</label
+						>
+						{#if mini && enabled}
+							<label
+								><input
+									type="checkbox"
+									bind:checked={hybrid}
+									disabled={loadingSites || thinking || !!controller || !!proposal}
+								/>
+								{$_('coti.hybrid')}</label
+							>
+						{/if}
+					{/if}
+					{#if canRecord}
+						<label
+							><input
+								type="checkbox"
+								checked={!!session}
+								disabled={!session && (!!controller || thinking || !!proposal)}
+								onchange={(e) => {
+									session = e.currentTarget.checked ? crypto.randomUUID() : '';
+									seq = 0;
+									historyError = false;
+								}}
+							/>
+							{$_(preview ? 'coti.recordServer' : 'coti.record')}</label
+						>
+						{#if localReview}<button
+								type="button"
+								onclick={() => window.open('/coti-review', '_blank', 'noopener')}
+								class="underline">{$_('coti.review')}</button
+							>{/if}
+					{/if}
+					<p>{$_('coti.description')}</p>
+					<form
+						class="flex flex-wrap items-end gap-3"
+						onsubmit={(event) => {
+							event.preventDefault();
+							settings = false;
+							void dispatch(
+								previous === localDate + 'T' + from && done && !pendingDate
+									? { kind: 'next' }
+									: { kind: 'load', date: localDate, from }
+							);
+						}}
+					>
+						<label class="grid gap-1"
+							>{$_('coti.date')}<input
+								class="rounded border p-2"
+								type="date"
+								required
+								bind:value={localDate}
+								disabled={loadingSites || thinking || !!proposal || !!controller}
+							/></label
+						>
+						<label class="grid gap-1"
+							>{$_('coti.time')}<input
+								class="rounded border p-2"
+								type="time"
+								required
+								bind:value={from}
+								disabled={loadingSites || thinking || !!proposal || !!controller}
+							/></label
+						>
+						{#if controller}
+							<button type="button" onclick={() => controller?.abort()}>{$_('coti.cancel')}</button>
+						{:else}
+							<button disabled={loadingSites || thinking || !!proposal} type="submit"
+								>{previous === localDate + 'T' + from && done
+									? (latest ? $_('coti.earlier') : $_('coti.more')) + ' · ≤ ' + limit
+									: $_('coti.load')}</button
+							>
+						{/if}
+					</form>
+					{#if (batchItems.length || activeId) && !controller && !thinking && !proposal}
+						<div class="shortcuts flex flex-wrap gap-2">
+							<button
+								onclick={() => {
+									settings = false;
+									void dispatch({ kind: 'list' });
+								}}>{$_('coti.list')}</button
+							>
+							{#each ['first', 'second', 'last', 'active', 'back', 'forward'] as position (position)}
+								<button
+									onclick={() => {
+										settings = false;
+										void dispatch({ kind: 'ppi', target: position });
+									}}>{$_('coti.' + position)}</button
+								>
+							{/each}
+						</div>
+					{/if}
+					<button
+						type="button"
+						disabled={loadingSites || thinking || !!controller || !!proposal}
+						onclick={() => setTerms(false)}>{$_('coti.termsReset')}</button
+					>
+				</div>
 			{/if}
 		</div>
 		{#if import.meta.env.DEV && accepted}
-			<details class="p-4 text-xs">
+			<details hidden={!settings} class="p-4 text-xs">
 				<summary class="cursor-pointer">{$_('coti.inspector')} ({traces.length})</summary>
 				<button
-					disabled={thinking || !!controller}
+					disabled={loadingSites || thinking || !!controller}
 					onclick={() => {
 						tools.clear();
 						lastInference = '';
@@ -697,13 +968,65 @@
 {/if}
 
 <style>
+	.conversation:not([hidden]),
+	.preferences:not([hidden]) {
+		display: grid;
+		min-width: 0;
+		gap: 0.85rem;
+	}
+	.preferences label:has(input[type='checkbox']) {
+		display: flex;
+		align-items: baseline;
+		gap: 0.6rem;
+	}
 	button {
 		cursor: pointer;
-		padding: 0.55rem 0.8rem;
-		border: 1px solid currentColor;
-		border-radius: 0.4rem;
+		padding: 0.4rem 0.7rem;
+		border: 1px solid var(--color-outline-variant);
+		border-radius: 0.6rem;
 	}
-	button:hover {
-		text-decoration: underline;
+	button:hover:not(:disabled),
+	button[aria-pressed='true'] {
+		background: var(--color-surface-container-highest);
+		color: var(--color-primary);
+	}
+	button:disabled {
+		opacity: 0.48;
+		cursor: default;
+	}
+	.icon,
+	.vote {
+		display: inline-grid;
+		place-items: center;
+		border: none;
+		padding: 0;
+		border-radius: 50%;
+		width: 2.25rem;
+		height: 2.25rem;
+	}
+	.icon span {
+		font-size: 21px;
+	}
+	.vote {
+		width: 1.7rem;
+		height: 1.7rem;
+	}
+	.vote span {
+		font-size: 15px;
+	}
+	.outgoing {
+		justify-self: end;
+		background: var(--color-primary-container);
+		color: var(--color-on-primary-container);
+	}
+	.composer:focus-within {
+		border-color: var(--color-primary);
+	}
+	.send {
+		background: var(--color-primary);
+		color: var(--color-on-primary);
+	}
+	.shortcuts button {
+		font-size: 0.8rem;
 	}
 </style>

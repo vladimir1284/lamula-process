@@ -1,4 +1,6 @@
-import { demonstrations } from './cotiExamples';
+import { miniRequest, miniPrompt } from './cotiMini.mjs';
+
+import { demonstrate, retrieve } from './cotiSearch';
 import { readFileSync } from 'node:fs';
 import { review } from './cotiReview';
 import { openHistory, recordEvent, rateTurn } from './cotiHistory';
@@ -33,13 +35,7 @@ export class OpenRouterLimit extends Error {
 	}
 }
 
-export async function infer(
-	input: unknown,
-	key: string,
-	send = fetch,
-	pool: readonly (typeof candidates)[number][] = candidates,
-	report?: (id: string) => void
-) {
+function validatedInput(input: unknown) {
 	const { message, pendingDate, block: rawBlock } = input as Record<string, unknown>;
 	const block = rawBlock === undefined ? undefined : parseBlock(rawBlock);
 	if (
@@ -51,10 +47,41 @@ export async function infer(
 		(pendingDate && !validBatch({ date: pendingDate, from: '00:00' }))
 	)
 		throw Error('input');
+	return { message, pendingDate, block };
+}
+
+export async function inferMini(input: unknown, send = fetch) {
+	const validated = validatedInput(input);
+	const { choices } = await miniRequest(
+		'/v1/chat/completions',
+		[
+			{ role: 'system', content: miniPrompt },
+			{ role: 'user', content: JSON.stringify(validated) }
+		],
+		send
+	);
+	if (choices?.length !== 1 || choices[0].finish_reason !== 'stop' || choices[0].message.tool_calls)
+		throw Error('response');
+	const decision = JSON.parse(choices[0].message.content);
+	if (validated.block) parseRepair(decision, validated.block);
+	else parseDecision(decision);
+	return decision;
+}
+
+export async function infer(
+	input: unknown,
+	key: string,
+	send = fetch,
+	pool: readonly (typeof candidates)[number][] = candidates,
+	report?: (id: string) => void
+) {
+	const { message, pendingDate, block } = validatedInput(input);
 	// Clipboard formatting can insert zero-width characters inside the token.
 	const token = key.replace(/[\u200B-\u200D\u2060\uFEFF]/gu, '').trim();
 	if (!/^[A-Za-z0-9_-]+$/.test(token))
 		throw Error('Clave de OpenRouter inválida. Pega únicamente la clave, sin comillas ni prefijo.');
+	const resolved = resolveCotiDate(message);
+	const demonstrations = retrieve(resolved, pendingDate, block).map(demonstrate);
 	const signal = AbortSignal.timeout(30000);
 	for (const id of pool) {
 		if (!candidates.includes(id) || !id.endsWith(':free')) throw Error('model');
@@ -84,7 +111,7 @@ export async function infer(
 					},
 					{
 						role: 'user',
-						content: JSON.stringify({ message: resolveCotiDate(message), pendingDate, block })
+						content: JSON.stringify({ message: resolved, pendingDate, block })
 					}
 				]
 			})
@@ -169,11 +196,12 @@ export function cotiServer(): Plugin {
 			});
 			server.middlewares.use('/api/coti', async (req, res) => {
 				const host = req.headers.host ?? '';
+				const mini = process.env.COTI_PROVIDER === 'mini';
 				const key = process.env.OPENROUTER_API_KEY;
 				const logging = req.url === '/local-history';
 				res.setHeader('Cache-Control', 'no-store');
 				if (
-					(!key && !logging) ||
+					(!mini && !key && !logging) ||
 					req.method !== 'POST' ||
 					!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress ?? '') ||
 					!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host) ||
@@ -203,9 +231,11 @@ export function cotiServer(): Plugin {
 						res.writeHead(204).end();
 						return;
 					}
-					const decision = await infer(JSON.parse(body), key!, fetch, undefined, (id) =>
-						res.setHeader('X-Coti-Model', id)
-					);
+					const input = JSON.parse(body);
+					const decision = mini
+						? await inferMini(input)
+						: await infer(input, key!, fetch, undefined, (id) => res.setHeader('X-Coti-Model', id));
+					if (mini) res.setHeader('X-Coti-Model', 'coti-mini-v1');
 					res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(decision));
 				} catch (error) {
 					res.writeHead(error instanceof OpenRouterLimit ? 429 : 502).end();

@@ -137,3 +137,53 @@ it.each([
 ])('evita cargas sin contexto o ambiguas %s', (input) =>
 	expect(interpretCoti(input).kind).toBe('unknown')
 );
+
+it.each([
+	'Quiero consultar los datos de KBYX del 2024-09-01',
+	'Buscame el archivo de Cayo Hueso del 2024-09-01',
+	'Mostrame los datos del radar del 2024-09-01'
+])('admite consultas de archivo %s', (message) => {
+	expect(interpretCoti(message)).toEqual({ kind: 'askTime', date: '2024-09-01' });
+});
+it.each([
+	'No quiero consultar los datos del 2024-09-01',
+	'Buscame los datos de Miami del 2024-09-01',
+	'Llevame a la primera y a la última',
+	'Quiero visualizar velocidad radial de la última y cerrar todo',
+	'Arrancá a las 14:30'
+])('mantiene límites al interpretar %s', (message) => {
+	expect(interpretCoti(message)).toEqual({ kind: 'unknown' });
+});
+
+it('elige las más recientes según el día de Cayo Hueso sin pedir hora', () => {
+	const now = new Date('2026-12-22T02:00:00Z');
+	const latest = { kind: 'load', date: '2026-12-21', from: '00:00', latest: true };
+	expect(interpretCoti('carga las últimas 5 observaciones', '', now)).toEqual({
+		...latest,
+		limit: 5
+	});
+	expect(interpretCoti('quiero observaciones de hoy, las más recientes', '', now)).toEqual({
+		...latest,
+		limit: 12
+	});
+	expect(interpretCoti('dame la última observación de ayer', '', now)).toEqual({
+		...latest,
+		date: '2026-12-20',
+		limit: 1
+	});
+	for (const n of [0, 13]) {
+		expect(interpretCoti('carga las últimas ' + n + ' observaciones').kind).toBe('unknown');
+	}
+});
+
+it('conserva la cantidad mientras espera la hora', () => {
+	const now = new Date('2026-12-21T15:00:00Z');
+	const request = interpretCoti('Carga 3 observaciones de ayer', '', now);
+	if (request.kind !== 'askTime') throw Error('askTime');
+	expect(interpretCoti('5pm', request.date, now, request.limit)).toEqual({
+		kind: 'load',
+		date: '2026-12-20',
+		from: '17:00',
+		limit: 3
+	});
+});

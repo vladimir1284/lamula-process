@@ -1,4 +1,4 @@
-// Synthetic examples only. Every entry is sent to the model provider.
+// Historical regression cases. The runtime uses cotiSearch.
 export const examples = [
 	{
 		message: 'Coti, traeme las observaciones del 2024-12-15',

@@ -7,11 +7,12 @@ interface BatchRequest {
 	signal?: AbortSignal;
 	from: string;
 	limit: number;
+	latest?: boolean;
 }
 
 /** List candidates only. Pass already selected S3 keys to continue the same search. */
 export async function planNexradBatch(
-	{ site, localDate, timeZone, from, limit, signal }: BatchRequest,
+	{ site, localDate, timeZone, from, limit, latest, signal }: BatchRequest,
 	excluded: ReadonlySet<string> = new Set(),
 	list = listVolumeScans
 ) {
@@ -78,5 +79,8 @@ export async function planNexradBatch(
 	const ordered = [...candidates.values()].sort(
 		(a, b) => a.timestamp.getTime() - b.timestamp.getTime()
 	);
-	return { available: ordered.length, scans: ordered.slice(0, limit) };
+	return {
+		available: ordered.length,
+		scans: latest ? ordered.slice(-limit) : ordered.slice(0, limit)
+	};
 }

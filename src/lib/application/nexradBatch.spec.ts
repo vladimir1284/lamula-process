@@ -46,3 +46,13 @@ it('rejects impossible dates before querying the archive', async () => {
 	).rejects.toThrow(RangeError);
 	expect(list).not.toHaveBeenCalled();
 });
+
+it('selects the newest scans in chronological order and pages back without duplicates', async () => {
+	const items = [19, 20, 21].map((hour) => scan('2024-12-15T' + hour + ':00:00Z'));
+	const query = { ...request, latest: true, limit: 2 };
+	const list = async () => [...items].reverse();
+	const first = await planNexradBatch(query, new Set(), list);
+	expect(first.scans).toEqual(items.slice(1));
+	const used = new Set(first.scans.map((item) => item.key));
+	expect((await planNexradBatch(query, used, list)).scans).toEqual([items[0]]);
+});

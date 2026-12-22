@@ -1,7 +1,7 @@
 import { validPpi, type Ppi } from './cotiTarget';
 import type { Observation } from '../domain/types';
 export const batchPolicy = { site: 'KBYX', timeZone: 'America/New_York', limit: 12 } as const;
-type Batch = { date: string; from: string };
+export type Batch = { date: string; from: string; limit?: number; latest?: boolean };
 type Result = 'ok' | 'empty' | 'cancelled' | 'failed';
 type Tool = 'load' | 'next' | 'list' | 'ppi';
 export type Trace = {
@@ -24,6 +24,12 @@ export function validBatch(
 ): value is Record<string, unknown> & Batch {
 	const { date, from } = value;
 	return (
+		(value.limit === undefined ||
+			(typeof value.limit === 'number' &&
+				Number.isInteger(value.limit) &&
+				value.limit >= 1 &&
+				value.limit <= batchPolicy.limit)) &&
+		(value.latest === undefined || typeof value.latest === 'boolean') &&
 		typeof date === 'string' &&
 		/^\d{4}-\d\d-\d\d$/.test(date) &&
 		Number.isFinite(Date.parse(date)) &&
@@ -71,7 +77,11 @@ export function createCotiTools(actions: Actions, publish: (events: Trace[]) => 
 		if (
 			tool === 'unknown' ||
 			!Object.hasOwn(value, 'kind') ||
-			(tool === 'ppi' ? !validPpi(value) : Object.keys(value).length !== (tool === 'load' ? 3 : 1))
+			(tool === 'ppi'
+				? !validPpi(value)
+				: tool === 'load'
+					? Object.keys(value).some((k) => !['kind', 'date', 'from', 'limit', 'latest'].includes(k))
+					: Object.keys(value).length !== 1)
 		)
 			return record('invalid');
 		if (busy) return record('busy');
@@ -82,7 +92,14 @@ export function createCotiTools(actions: Actions, publish: (events: Trace[]) => 
 				if (!batch) return record('missing');
 				if (!validBatch(batch)) return record('invalid');
 				record('running');
-				return record(await registry[tool]({ date: batch.date, from: batch.from }));
+				return record(
+					await registry[tool]({
+						date: batch.date,
+						from: batch.from,
+						limit: batch.limit,
+						latest: batch.latest
+					})
+				);
 			}
 			if (tool === 'list' && actions.canList?.() === false) return record('missing');
 			if (tool === 'ppi' && !actions.canOpen()) return record('missing');

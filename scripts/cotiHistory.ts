@@ -26,7 +26,7 @@ export function recordEvent(db: DatabaseSync, event: Record<string, unknown>) {
 		!Number.isSafeInteger(seq) ||
 		seq < 1 ||
 		seq > 10000 ||
-		(mode !== 'local' && mode !== 'openrouter') ||
+		(mode !== 'local' && mode !== 'openrouter' && mode !== 'mini') ||
 		(role !== 'user' && role !== 'coti' && role !== 'event') ||
 		typeof text !== 'string' ||
 		!text.trim() ||
@@ -40,7 +40,14 @@ export function recordEvent(db: DatabaseSync, event: Record<string, unknown>) {
 		);
 	db.prepare(
 		'INSERT OR IGNORE INTO events(session,seq,mode,role,text,version) VALUES(?,?,?,?,?,?)'
-	).run(session, seq, mode, role, sensitive ? '[redacted]' : text, version);
+	).run(
+		session,
+		seq,
+		mode,
+		role,
+		sensitive ? '[redacted]' : text,
+		mode === 'mini' ? 'mini-v1' : version
+	);
 }
 
 // One current rating per user request, independent of reviewer annotations.

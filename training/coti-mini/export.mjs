@@ -1,9 +1,13 @@
+import { extend, promptV2 } from './v2.mjs';
+import { miniPrompt } from '../../scripts/cotiMini.mjs';
 import { createServer } from 'vite';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 
+const v2 = process.argv.includes('--v2');
+const out = v2 ? '.coti/mini-v2' : '.coti/mini';
 const server = await createServer({
 	configFile: false,
 	envDir: false,
@@ -25,6 +29,9 @@ try {
 		groups.train.push(...rows);
 	}
 	groups.test = corpus.filter((r) => r.split === 'test');
+	const originalSize = corpus.length;
+	const { parseV2 } = await server.ssrLoadModule('/src/lib/application/cotiContext.ts');
+	if (v2) extend(groups);
 	const files = {};
 	for (const [split, rows] of Object.entries(groups)) {
 		files[split] =
@@ -34,16 +41,16 @@ try {
 					assert(!seen.has(user), id);
 					seen.add(user);
 					const target = { kind: expected.kind, date: '', from: '', text: '', ...expected };
-					assert.deepEqual(parseDecision(target), expected, id);
+					if (v2) parseV2(target);
+					else assert.deepEqual(parseDecision(target), expected, id);
 					return JSON.stringify({
 						id,
 						category,
-						version: corpusVersion,
+						version: v2 ? corpusVersion + '-mini-v2' : corpusVersion,
 						messages: [
 							{
 								role: 'system',
-								content:
-									'Sos Coti. Devolvé solo JSON con kind (load, askTime, next, list, reset, ppi o answer), date, from y text. Usá cadenas vacías para campos sin uso. Para ppi agregá target (first, second, last, active, forward o back) y, si corresponde, product (dBZ o V) y elevation numérica. Usá pendingDate como fecha pendiente y respetá block.available. Ante pedidos ambiguos o incompatibles respondé con answer y text sin proponer acciones.'
+								content: v2 ? promptV2 : miniPrompt
 							},
 							{ role: 'user', content: user },
 							{ role: 'assistant', content: JSON.stringify(target) }
@@ -53,7 +60,8 @@ try {
 				.join('\n') + '\n';
 		console.log(split, rows.length);
 	}
-	assert.equal(seen.size, corpus.length);
+	assert.equal(seen.size, Object.values(groups).flat().length);
+	assert(seen.size >= originalSize);
 	const local = groups.test.filter((r) => !r.input.block);
 	const hits = local.filter(({ input, expected }) => {
 		const a = interpretCoti(input.message, input.pendingDate);
@@ -62,10 +70,10 @@ try {
 			? ['answer', 'explain', 'help', 'timeHelp', 'locationHelp', 'elevationHelp'].includes(a.kind)
 			: isDeepStrictEqual(a, expected);
 	});
-	console.log('Local sin reformulaciones', hits.length, '/', local.length);
-	mkdirSync('.coti/mini', { recursive: true });
+	if (!v2) console.log('Local sin reformulaciones', hits.length, '/', local.length);
+	mkdirSync(out, { recursive: true });
 	for (const [name, data] of Object.entries(files))
-		writeFileSync('.coti/mini/' + name + '.jsonl', data);
+		writeFileSync(out + '/' + name + '.jsonl', data);
 } finally {
 	await server.close();
 }
