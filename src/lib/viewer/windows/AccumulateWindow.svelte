@@ -26,6 +26,7 @@
 		type AccumulateWindowPayload
 	} from '$lib/windows';
 	import { catalogLabel } from '$lib/windows/productCatalog';
+	import ReadoutBar, { type ReadoutItem } from '$lib/viewer/ReadoutBar.svelte';
 	import { _ } from '$lib/i18n';
 
 	interface Props {
@@ -139,6 +140,29 @@
 		const map = ppiMapRef?.getMap();
 		if (map) downloadCanvasAsPng(await exportMapToCanvas(map), filename);
 	}
+
+	let readoutItems = $derived<ReadoutItem[]>(
+		readout
+			? [
+					{ label: $_('window.readout.lat'), value: `${fmt(readout.lat, 4)}°` },
+					{ label: $_('window.readout.lon'), value: `${fmt(readout.lon, 4)}°` },
+					{ label: $_('window.readout.azimuth'), value: `${fmt(readout.azimuthDeg)}°` },
+					{ label: $_('window.readout.range'), value: formatDistanceM(readout.rangeM, unitSystem) },
+					{
+						label: $_('window.readout.value'),
+						value:
+							readout.value === null
+								? '—'
+								: formatReading(readout.value, result?.unit ?? '', unitSystem),
+						strong: true
+					},
+					{
+						label: $_('window.readout.status'),
+						value: readout.flag ? $_(`window.readout.flags.${readout.flag}`) : '—'
+					}
+				]
+			: []
+	);
 </script>
 
 <div class="flex h-full flex-col">
@@ -319,14 +343,18 @@
 	<!-- Map. -->
 	<div class="relative min-h-0 flex-1 overflow-hidden bg-black">
 		{#if !timeSpan}
-			<div class="flex h-full flex-col items-center justify-center gap-3 px-4 text-center">
+			<div
+				class="flex h-full flex-col items-center justify-center gap-3 bg-lm-surface px-4 text-center"
+			>
 				<span class="material-symbols-outlined text-[32px] text-lm-text-muted">upload_file</span>
 				<p class="max-w-xs text-lm-body-sm text-lm-text-muted">
 					{$_('window.noTimeSpanAccumulate')}
 				</p>
 			</div>
 		{:else if !site}
-			<div class="flex h-full flex-col items-center justify-center gap-3 px-4 text-center">
+			<div
+				class="flex h-full flex-col items-center justify-center gap-3 bg-lm-surface px-4 text-center"
+			>
 				<span class="material-symbols-outlined text-[32px] text-lm-late">wrong_location</span>
 				<p class="max-w-xs text-lm-body-sm text-lm-text-muted">
 					{$_('window.noSitePosition')}
@@ -388,48 +416,7 @@
 		{/if}
 	</div>
 
-	<!-- Readout bar. -->
-	<div
-		class="grid grid-cols-3 gap-px border-t border-lm-border bg-lm-surface sm:grid-cols-6"
-		style:display={isPanelHidden(win, 'readout') ? 'none' : null}
-	>
-		{#if readout}
-			<div class="bg-lm-surface p-2">
-				<p class="text-lm-caption text-lm-text-muted">{$_('window.readout.lat')}</p>
-				<p class="text-lm-caption text-lm-text">{fmt(readout.lat, 4)}°</p>
-			</div>
-			<div class="bg-lm-surface p-2">
-				<p class="text-lm-caption text-lm-text-muted">{$_('window.readout.lon')}</p>
-				<p class="text-lm-caption text-lm-text">{fmt(readout.lon, 4)}°</p>
-			</div>
-			<div class="bg-lm-surface p-2">
-				<p class="text-lm-caption text-lm-text-muted">{$_('window.readout.azimuth')}</p>
-				<p class="text-lm-caption text-lm-text">{fmt(readout.azimuthDeg)}°</p>
-			</div>
-			<div class="bg-lm-surface p-2">
-				<p class="text-lm-caption text-lm-text-muted">{$_('window.readout.range')}</p>
-				<p class="text-lm-caption text-lm-text">{formatDistanceM(readout.rangeM, unitSystem)}</p>
-			</div>
-			<div class="bg-lm-surface p-2">
-				<p class="text-lm-caption text-lm-text-muted">{$_('window.readout.value')}</p>
-				<p class="text-lm-label font-semibold text-lm-text">
-					{readout.value === null
-						? '—'
-						: formatReading(readout.value, result?.unit ?? '', unitSystem)}
-				</p>
-			</div>
-			<div class="bg-lm-surface p-2">
-				<p class="text-lm-caption text-lm-text-muted">{$_('window.readout.status')}</p>
-				<p class="text-lm-caption text-lm-text">
-					{readout.flag && readout.flag !== 'ok' ? readout.flag : 'ok'}
-				</p>
-			</div>
-		{:else}
-			<div class="col-span-3 bg-lm-surface p-2 sm:col-span-6">
-				<p class="text-lm-caption text-lm-text-muted">
-					{$_('window.hoverHintMap')}
-				</p>
-			</div>
-		{/if}
+	<div style:display={isPanelHidden(win, 'readout') ? 'none' : null} class="shrink-0">
+		<ReadoutBar items={readoutItems} hint={$_('window.hoverHintMap')} wrapNarrow />
 	</div>
 </div>

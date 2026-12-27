@@ -25,6 +25,7 @@
 		type CrossSectionWindowPayload,
 		type MapWindowPayload
 	} from '$lib/windows';
+	import ReadoutBar, { type ReadoutItem } from '$lib/viewer/ReadoutBar.svelte';
 	import { _ } from '$lib/i18n';
 
 	interface Props {
@@ -105,6 +106,33 @@
 		}
 		downloadCanvasAsPng(flattenOnBlack(canvas), filename);
 	}
+
+	let readoutItems = $derived<ReadoutItem[]>(
+		readout
+			? [
+					{
+						label: $_('window.readout.distanceAB'),
+						value: formatDistanceM(readout.distanceM, unitSystem)
+					},
+					{
+						label: $_('window.readout.altitude'),
+						value: formatAltitudeM(readout.heightM, unitSystem)
+					},
+					{
+						label: $_('window.readout.value'),
+						value:
+							readout.sample?.value == null
+								? '—'
+								: formatReading(
+										readout.sample.value,
+										momentUnit(sourceChannel?.moment ?? 'dBZ'),
+										unitSystem
+									),
+						strong: true
+					}
+				]
+			: []
+	);
 </script>
 
 <div class="flex h-full flex-col">
@@ -252,34 +280,5 @@
 		{/if}
 	</div>
 
-	<div class="grid grid-cols-3 gap-px border-t border-lm-border bg-lm-surface">
-		{#if readout}
-			<div class="bg-lm-surface p-2">
-				<p class="text-lm-caption text-lm-text-muted">{$_('window.readout.distanceAB')}</p>
-				<p class="text-lm-caption text-lm-text">{formatDistanceM(readout.distanceM, unitSystem)}</p>
-			</div>
-			<div class="bg-lm-surface p-2">
-				<p class="text-lm-caption text-lm-text-muted">{$_('window.readout.altitude')}</p>
-				<p class="text-lm-caption text-lm-text">{formatAltitudeM(readout.heightM, unitSystem)}</p>
-			</div>
-			<div class="bg-lm-surface p-2">
-				<p class="text-lm-caption text-lm-text-muted">{$_('window.readout.value')}</p>
-				<p class="text-lm-label font-semibold text-lm-text">
-					{readout.sample?.value == null
-						? '—'
-						: formatReading(
-								readout.sample.value,
-								momentUnit(sourceChannel?.moment ?? 'dBZ'),
-								unitSystem
-							)}
-				</p>
-			</div>
-		{:else}
-			<div class="col-span-3 bg-lm-surface p-2">
-				<p class="text-lm-caption text-lm-text-muted">
-					{$_('window.hoverHintCrossSection')}
-				</p>
-			</div>
-		{/if}
-	</div>
+	<ReadoutBar items={readoutItems} hint={$_('window.hoverHintCrossSection')} />
 </div>

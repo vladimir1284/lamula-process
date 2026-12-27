@@ -192,7 +192,7 @@
 					? $_('sidebar.crossSectionHint')
 					: undefined;
 		if (sidebarCollapsed) return hint ? `${$_(item.label)} — ${hint}` : $_(item.label);
-		return hint;
+		return hint ?? $_(item.label);
 	}
 
 	function isCatalogItemDisabled(id: CatalogProductKind): boolean {
@@ -928,7 +928,7 @@
 	<aside
 		class={`fixed top-0 left-0 z-40 flex h-full flex-col overflow-y-auto border-r border-lm-border bg-lm-surface pt-12 transition-[width] ${sidebarCollapsed ? 'w-sidebar-collapsed-width' : 'w-sidebar-width'}`}
 	>
-		<div class={sidebarCollapsed ? 'space-y-5 px-2 py-4' : 'space-y-4 p-3'}>
+		<div class={sidebarCollapsed ? 'space-y-5 px-2 py-4' : 'space-y-4 p-2'}>
 			<div>
 				<div class="mb-2 flex items-center justify-between px-1">
 					{#if !sidebarCollapsed}
@@ -959,17 +959,17 @@
 							{#each group.items as item (item.id)}
 								<button
 									type="button"
-									class={`flex w-full items-center gap-3 rounded-lm-md px-3 py-2 text-left text-lm-text-muted transition-all hover:bg-lm-surface-muted disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent ${sidebarCollapsed ? 'justify-center' : ''}`}
+									class={`flex w-full items-center gap-1.5 rounded-lm-md px-1.5 py-2 text-left text-lm-text-muted transition-all hover:bg-lm-surface-muted disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent ${sidebarCollapsed ? 'justify-center' : ''}`}
 									disabled={isCatalogItemDisabled(item.id)}
 									title={itemTitle(item)}
 									onclick={() => launchCatalogItem(item.id)}
 								>
 									<span class="material-symbols-outlined text-[18px]">{item.icon}</span>
-									{#if !sidebarCollapsed}{$_(item.label)}{/if}
+									{#if !sidebarCollapsed}<span class="min-w-0 truncate">{$_(item.label)}</span>{/if}
 								</button>
 							{/each}
 							{#if group.label === 'catalog.groups.crossSections' && !focusedMap && !sidebarCollapsed}
-								<p class="px-3 py-1 text-lm-caption text-lm-text-muted">
+								<p class="px-2 py-1 text-lm-caption text-lm-text-muted">
 									{$_('sidebar.needsFocusedMap')}
 								</p>
 							{/if}

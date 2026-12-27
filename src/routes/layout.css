@@ -70,7 +70,7 @@
 	--shadow-lm-sheet: var(--lm-shadow-sheet);
 
 	/* layout */
-	--spacing-sidebar-width: 300px;
+	--spacing-sidebar-width: 180px;
 	--spacing-sidebar-collapsed-width: 64px;
 	--spacing-rail-width: 220px;
 	--spacing-rail-collapsed-width: 44px;
