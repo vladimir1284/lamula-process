@@ -33,13 +33,13 @@ services:
           cpus: '1.0'
           memory: 2G
       labels:
-        - "traefik.enable=true"
-        - "traefik.swarm.network=traefik-public"
-        - "traefik.http.routers.llama-server.rule=Host(`llama.ladetec.com`)"
-        - "traefik.http.routers.llama-server.entrypoints=websecure"
-        - "traefik.http.routers.llama-server.tls=true"
-        - "traefik.http.services.llama-server.loadbalancer.server.port=8080"
-        - "traefik.http.routers.llama-server.middlewares=auth@swarm"
+        - 'traefik.enable=true'
+        - 'traefik.swarm.network=traefik-public'
+        - 'traefik.http.routers.llama-server.rule=Host(`llama.ladetec.com`)'
+        - 'traefik.http.routers.llama-server.entrypoints=websecure'
+        - 'traefik.http.routers.llama-server.tls=true'
+        - 'traefik.http.services.llama-server.loadbalancer.server.port=8080'
+        - 'traefik.http.routers.llama-server.middlewares=auth@swarm'
 networks:
   traefik-public:
     external: true

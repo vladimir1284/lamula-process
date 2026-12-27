@@ -125,17 +125,17 @@ Aceptar no activa el registro ni OpenRouter. Son controles independientes. La op
 
 Coti v7 usa el corpus sintético de `scripts/cotiCorpus.ts`. El generador versionado produce 1.000 interacciones por combinación de plantillas, fechas, horas, destinos y productos. Son casos sintéticos con decisiones esperadas, sin conversaciones privadas. Las 13 muestras anteriores siguen como pruebas de regresión. El modelo conserva sus pesos originales.
 
-| Categoría | Ejemplos para el prompt | Evaluación |
-| --- | ---: | ---: |
-| Descargas | 144 | 36 |
-| Fechas y horas | 120 | 30 |
-| Navegación | 96 | 24 |
-| Productos PPI | 120 | 30 |
-| Fecha pendiente y cancelación | 96 | 24 |
-| Reformulación de PPI | 80 | 20 |
-| Ambigüedad | 64 | 16 |
-| Ayuda | 40 | 10 |
-| Fuera de alcance | 40 | 10 |
+| Categoría                     | Ejemplos para el prompt | Evaluación |
+| ----------------------------- | ----------------------: | ---------: |
+| Descargas                     |                     144 |         36 |
+| Fechas y horas                |                     120 |         30 |
+| Navegación                    |                      96 |         24 |
+| Productos PPI                 |                     120 |         30 |
+| Fecha pendiente y cancelación |                      96 |         24 |
+| Reformulación de PPI          |                      80 |         20 |
+| Ambigüedad                    |                      64 |         16 |
+| Ayuda                         |                      40 |         10 |
+| Fuera de alcance              |                      40 |         10 |
 
 En cada consulta remota, `scripts/cotiSearch.ts` elige seis ejemplos entre los 800 habilitados. Compara palabras normalizadas, da más peso a términos poco frecuentes y considera si hay fecha pendiente. Las reformulaciones tienen su propio conjunto de ejemplos. Las frases de evaluación quedan fuera del índice. El servidor construye el índice en memoria al arrancar y funciona sin generar SQLite previamente.
 

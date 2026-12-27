@@ -16,7 +16,10 @@ export function parseDecision(raw: unknown) {
 	)
 		throw Error('invalid');
 	if (kind === 'ppi' && !date && !from && !text) {
-		const { date: _date, from: _from, text: _text, ...action } = data;
+		const action = { ...data };
+		delete action.date;
+		delete action.from;
+		delete action.text;
 		if (validPpi(action) && action.target) return action;
 		throw Error('invalid');
 	}

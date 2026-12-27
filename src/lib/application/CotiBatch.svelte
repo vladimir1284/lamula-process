@@ -385,7 +385,7 @@
 						pendingDate = '';
 						say($_('coti.reset'));
 						break;
-					default:
+					default: {
 						pinned = decision.kind === 'ppi' ? locate(decision, state) : undefined;
 						if (decision.kind !== 'ppi') {
 							proposal = decision;
@@ -425,6 +425,7 @@
 						if (repair.kind === 'answer') say(repair.text);
 						else if (snapshot().open.includes(pinned)) proposal = repair;
 						else failure = $_('coti.missing');
+					}
 				}
 			} catch (error) {
 				if (error instanceof ModelRateLimit) {
@@ -629,12 +630,12 @@
 		class="glass-panel fixed top-16 right-3 z-[900] max-h-[calc(100vh-5rem)] w-[min(27rem,95vw)] overflow-auto rounded-xl shadow-xl"
 	>
 		<header
-			class="sticky top-0 z-10 flex items-center gap-1 border-b border-outline-variant bg-surface-container-high px-3 py-2"
+			class="border-outline-variant bg-surface-container-high sticky top-0 z-10 flex items-center gap-1 border-b px-3 py-2"
 		>
 			<img src="/coti.png" alt="" width="34" height="34" />
 			<div class="min-w-0 flex-1 leading-tight">
 				<strong>{settings ? $_('coti.settings') : 'Coti'}</strong>
-				<div class="truncate text-xs text-on-surface-variant">
+				<div class="text-on-surface-variant truncate text-xs">
 					{$_('coti.radarName')}{session ? ' · ' + $_('coti.recording') : ''}
 				</div>
 			</div>
@@ -689,13 +690,13 @@
 						bind:this={log}
 						class="grid max-h-[min(48vh,26rem)] content-start gap-2 overflow-y-auto"
 					>
-						{#if !messages.length}<p class="py-3 text-on-surface-variant">
+						{#if !messages.length}<p class="text-on-surface-variant py-3">
 								{$_('coti.greeting')}
 							</p>{/if}
 						{#each messages as message, i (message)}
 							{@const turn = message.turn}
 							<p
-								class="max-w-[90%] rounded-lg bg-surface-container-high px-3 py-2 break-words"
+								class="bg-surface-container-high max-w-[90%] rounded-lg px-3 py-2 break-words"
 								class:outgoing={message.user}
 							>
 								<span class="sr-only"
@@ -708,7 +709,7 @@
 									role="group"
 									aria-label={$_('coti.rate')}
 								>
-									{#each ['helpful', 'unhelpful'] as const as choice}
+									{#each ['helpful', 'unhelpful'] as const as choice (choice)}
 										<button
 											type="button"
 											class="vote"
@@ -787,7 +788,7 @@
 						</div>{/if}
 					{#if queued}
 						<div
-							class="flex items-center gap-2 rounded-lg bg-surface-container-high px-3 py-2 text-xs"
+							class="bg-surface-container-high flex items-center gap-2 rounded-lg px-3 py-2 text-xs"
 							role="status"
 						>
 							<div class="min-w-0 flex-1">
@@ -809,7 +810,7 @@
 					{/if}
 					{#if failure && messages.at(-1)?.text !== failure}<p role="alert">{failure}</p>{/if}
 					<form
-						class="composer flex items-center gap-2 rounded-2xl border border-outline-variant p-1"
+						class="composer border-outline-variant flex items-center gap-2 rounded-2xl border p-1"
 						onsubmit={(event) => {
 							event.preventDefault();
 							chat();
