@@ -54,6 +54,7 @@
 		defaultStatsPayload,
 		paletteKeyForGroundProduct
 	} from '$lib/windows/productCatalog';
+	import { measuredValue } from '$lib/viewer/readout';
 	import ReadoutBar, { type ReadoutItem } from '$lib/viewer/ReadoutBar.svelte';
 	import { _ } from '$lib/i18n';
 
@@ -607,6 +608,7 @@
 		downloadCanvasAsPng(canvas, filename);
 	}
 
+	let value = $derived(measuredValue(readout));
 	let readoutItems = $derived<ReadoutItem[]>(
 		stormHover
 			? hoverLines(stormHover).map(([label, value]) => ({ label, value }))
@@ -621,10 +623,7 @@
 						},
 						{
 							label: $_('window.readout.value'),
-							value:
-								readout.value === null
-									? '—'
-									: formatReading(readout.value, ground?.unit ?? '', unitSystem),
+							value: value === null ? '—' : formatReading(value, ground?.unit ?? '', unitSystem),
 							strong: true
 						},
 						{

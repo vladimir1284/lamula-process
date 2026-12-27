@@ -25,6 +25,7 @@
 		type RhiWindowPayload,
 		type MapWindowPayload
 	} from '$lib/windows';
+	import { measuredValue } from '$lib/viewer/readout';
 	import ReadoutBar, { type ReadoutItem } from '$lib/viewer/ReadoutBar.svelte';
 	import { _ } from '$lib/i18n';
 
@@ -100,6 +101,7 @@
 		downloadCanvasAsPng(flattenOnBlack(canvas), filename);
 	}
 
+	let value = $derived(measuredValue(readout));
 	let readoutItems = $derived<ReadoutItem[]>(
 		readout
 			? [
@@ -111,13 +113,9 @@
 					{
 						label: $_('window.readout.value'),
 						value:
-							readout.value == null
+							value === null
 								? '—'
-								: formatReading(
-										readout.value,
-										momentUnit(sourceChannel?.moment ?? 'dBZ'),
-										unitSystem
-									),
+								: formatReading(value, momentUnit(sourceChannel?.moment ?? 'dBZ'), unitSystem),
 						strong: true
 					}
 				]

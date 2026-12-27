@@ -26,6 +26,7 @@
 		type AccumulateWindowPayload
 	} from '$lib/windows';
 	import { catalogLabel } from '$lib/windows/productCatalog';
+	import { measuredValue } from '$lib/viewer/readout';
 	import ReadoutBar, { type ReadoutItem } from '$lib/viewer/ReadoutBar.svelte';
 	import { _ } from '$lib/i18n';
 
@@ -141,6 +142,7 @@
 		if (map) downloadCanvasAsPng(await exportMapToCanvas(map), filename);
 	}
 
+	let value = $derived(measuredValue(readout));
 	let readoutItems = $derived<ReadoutItem[]>(
 		readout
 			? [
@@ -150,10 +152,7 @@
 					{ label: $_('window.readout.range'), value: formatDistanceM(readout.rangeM, unitSystem) },
 					{
 						label: $_('window.readout.value'),
-						value:
-							readout.value === null
-								? '—'
-								: formatReading(readout.value, result?.unit ?? '', unitSystem),
+						value: value === null ? '—' : formatReading(value, result?.unit ?? '', unitSystem),
 						strong: true
 					},
 					{
