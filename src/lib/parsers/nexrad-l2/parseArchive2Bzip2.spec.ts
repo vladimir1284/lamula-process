@@ -48,7 +48,8 @@ describe('parseNexradL2 (real KBYX bzip2-compressed Archive II fixture)', () => 
 		expect(obs.timestamp).toBe('2026-07-26T11:39:48.650Z');
 
 		const ref = channel(obs, 'dBZ').scans[0];
-		expect(ref.angleDeg).toBeCloseTo(0.8212, 3);
+		// Sweep median; the first radial alone reads 0.8212.
+		expect(ref.angleDeg).toBeCloseTo(0.48, 1);
 		expect(ref.numGates).toBe(1832);
 		expect(ref.rangeToFirstGateM).toBe(2125);
 		expect(ref.gateLengthM).toBe(250);

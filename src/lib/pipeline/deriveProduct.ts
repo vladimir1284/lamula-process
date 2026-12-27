@@ -22,15 +22,14 @@ import { computeWind } from '$lib/products/wind';
 export type GroundProductKind =
 	'PPI' | 'CAPPI' | 'TOPS' | 'MAXS_HEIGHT' | 'COLUMN_MAX' | 'VIL' | 'RAIN' | 'WIND_SPEED';
 
-/** Products whose height math depends on the antenna's beam width -- PPI/RAIN/WIND_SPEED don't
+/** Products whose height math depends on the antenna's beam width -- PPI/VIL/RAIN/WIND_SPEED don't
  * bracket by elevation and never consume it (see `deriveGroundProduct` below). Used to gate the
  * "beam width was inferred" UI notice so it doesn't fire for products it can't affect. */
 const BEAM_WIDTH_DEPENDENT_KINDS: ReadonlySet<GroundProductKind> = new Set([
 	'CAPPI',
 	'TOPS',
 	'MAXS_HEIGHT',
-	'COLUMN_MAX',
-	'VIL'
+	'COLUMN_MAX'
 ]);
 
 export function productUsesBeamWidth(kind: GroundProductKind): boolean {
@@ -49,6 +48,8 @@ export interface DeriveOptions {
 	vilTopM: number;
 	vilC1: number;
 	vilC2: number;
+	/** Null for no hail cap. */
+	vilMaxDbz: number | null;
 	zrA: number;
 	zrB: number;
 	vadMinSamples?: number;
@@ -74,6 +75,8 @@ export interface MapPayloadDeriveFields {
 	vilTopKm: number;
 	vilC1: number;
 	vilC2: number;
+	/** Null for no hail cap. */
+	vilMaxDbz: number | null;
 	zrA: number;
 	zrB: number;
 }
@@ -97,6 +100,7 @@ export function deriveOptionsFromMapPayload(
 		vilTopM: payload.vilTopKm * 1000,
 		vilC1: payload.vilC1,
 		vilC2: payload.vilC2,
+		vilMaxDbz: payload.vilMaxDbz,
 		zrA: payload.zrA,
 		zrB: payload.zrB
 	};
@@ -142,7 +146,8 @@ export function deriveGroundProduct(
 				topM: opts.vilTopM,
 				c1: opts.vilC1,
 				c2: opts.vilC2,
-				...common
+				maxDbz: opts.vilMaxDbz,
+				siteAltM: opts.siteAltM
 			});
 			return { scan: r.scan, unit: r.unit };
 		}

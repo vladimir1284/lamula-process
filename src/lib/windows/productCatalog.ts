@@ -1,5 +1,6 @@
 import type { GroundProductKind } from '$lib/pipeline';
 import type { MomentType } from '$lib/domain/types';
+import { VIL_MAX_DBZ_DEFAULT } from '$lib/products/vil';
 import type { BaseMapId } from '$lib/viewer/baseMaps';
 import type {
 	AccumulateWindowPayload,
@@ -136,6 +137,7 @@ export function defaultMapPayload(
 		vilTopKm: 15,
 		vilC1: 0.00524,
 		vilC2: 0.57143,
+		vilMaxDbz: VIL_MAX_DBZ_DEFAULT,
 		zrA: appDefaults.zrA,
 		zrB: appDefaults.zrB,
 		baseMap: appDefaults.baseMap,
@@ -173,7 +175,7 @@ export function defaultAccumulatePayload(appDefaults: {
 		channelIndex: 0,
 		bottomKm: 0,
 		topKm: 3,
-		intervalMin: 5,
+		intervalMin: null,
 		zrA: appDefaults.zrA,
 		zrB: appDefaults.zrB,
 		baseMap: appDefaults.baseMap,

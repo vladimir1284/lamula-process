@@ -2,7 +2,7 @@
 	import { onMount, untrack } from 'svelte';
 	import type { Snippet } from 'svelte';
 	import { windowStore, type CanvasSize } from './windowStore.svelte';
-	import { loadLayout, saveLayout } from './layoutStore';
+	import { LAYOUT_VERSION, loadLayout, saveLayout } from './layoutStore';
 	import type { RadarWindow } from './windowTypes';
 	import Window from './Window.svelte';
 	import StatusBar from './StatusBar.svelte';
@@ -64,9 +64,11 @@
 		untrack(() => {
 			clearTimeout(saveTimer);
 			saveTimer = setTimeout(() => {
-				void saveLayout({ version: 1, windows: $state.snapshot(windows), focusedId }).catch(
-					handleStorageError
-				);
+				void saveLayout({
+					version: LAYOUT_VERSION,
+					windows: $state.snapshot(windows),
+					focusedId
+				}).catch(handleStorageError);
 			}, 500);
 		});
 	});

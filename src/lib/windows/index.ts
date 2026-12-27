@@ -22,7 +22,14 @@ export {
 	WINDOW_TYPE_ICON
 } from './windowTypes';
 export type { WindowLayout } from './layoutStore';
-export { loadLayout, saveLayout, clearLayout, exportLayout, importLayout } from './layoutStore';
+export {
+	LAYOUT_VERSION,
+	loadLayout,
+	saveLayout,
+	clearLayout,
+	exportLayout,
+	importLayout
+} from './layoutStore';
 export { default as WindowManager } from './WindowManager.svelte';
 export { default as Window } from './Window.svelte';
 export { default as StatusBar } from './StatusBar.svelte';

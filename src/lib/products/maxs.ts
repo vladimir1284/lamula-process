@@ -1,7 +1,7 @@
 import type { Scan } from '$lib/domain/types';
 import { createCells, cellFlagCode, CELL_FLAG_OK } from '$lib/domain/cells';
 import { beamHeightRangeM } from '$lib/geo/height';
-import { columnGridDims, raysMatch, finalizeGroundScan } from './columnCommon';
+import { columnGridDims, alignRays, finalizeGroundScan } from './columnCommon';
 import type { ProductResult } from './types';
 
 /**
@@ -46,7 +46,8 @@ export function computeMaxs(scans: Scan[], opts: MaxsOptions): MaxsResult {
 	let skipped = 0;
 
 	for (const s of scans) {
-		if (!raysMatch(ref, s)) {
+		const rays = alignRays(ref, s);
+		if (!rays) {
 			skipped++;
 			continue;
 		}
@@ -60,7 +61,8 @@ export function computeMaxs(scans: Scan[], opts: MaxsOptions): MaxsResult {
 			const groundGate = Math.round(r * cos);
 			if (groundGate < 0 || groundGate >= numGates) continue;
 			for (let a = 0; a < numRays; a++) {
-				const srcIdx = a * s.numGates + r;
+				if (rays[a] < 0) continue;
+				const srcIdx = rays[a] * s.numGates + r;
 				if (s.cells.flags[srcIdx] !== CELL_FLAG_OK) continue;
 				const v = s.cells.values[srcIdx];
 				const dstIdx = a * numGates + groundGate;

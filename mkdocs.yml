@@ -46,5 +46,6 @@ nav:
   - Feedback de usuarios: feedback.md
   - Estadísticas por región: estadisticas.md
   - Estrategia de pruebas: pruebas.md
+  - Validación de VIL y acumulado: validacion-vil.md
   - CI/CD: ci-cd.md
   - reference/screenshots: reference/screenshots.md

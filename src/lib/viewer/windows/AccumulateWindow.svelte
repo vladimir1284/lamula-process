@@ -4,7 +4,7 @@
 	import { buildAccumFrames, deriveAccumulateOptionsFromPayload } from '$lib/pipeline';
 	import type { TimeSpan } from '$lib/domain';
 	import { effectiveBeamWidth } from '$lib/domain';
-	import { computeAccumulate, type ProductResult } from '$lib/products';
+	import { computeAccumulateAsync, type ProductResult } from '$lib/products';
 	import type { PaletteBook, OverlayLineColor } from '$lib/platform';
 	import { paletteForMoment } from '$lib/platform';
 	import { formatDistanceM, formatReading, type UnitSystem } from '$lib/units';
@@ -104,16 +104,31 @@
 		timeSpan && channel ? buildAccumFrames(timeSpan, channel.moment) : []
 	);
 
-	// `computeAccumulate` throws when no frame has any scan for the chosen moment -- a real runtime
-	// state (loaded TimeSpan doesn't carry this moment at all), not a bug, so it's caught, not let
-	// propagate.
-	const result: ProductResult | null = $derived.by(() => {
-		if (frames.length === 0) return null;
-		try {
-			return computeAccumulate(frames, accumOpts);
-		} catch {
-			return null;
+	// A long series takes seconds, so it runs in slices and is dropped as soon as an input changes.
+	// It rejects when no frame has any scan for the chosen moment -- a real runtime state (loaded
+	// TimeSpan doesn't carry this moment at all), not a bug.
+	let result = $state.raw<ProductResult | null>(null);
+	let progress = $state<{ done: number; total: number } | null>(null);
+	$effect(() => {
+		const input = frames;
+		const opts = accumOpts;
+		if (input.length === 0) {
+			result = null;
+			progress = null;
+			return;
 		}
+		const controller = new AbortController();
+		progress = { done: 0, total: input.length };
+		computeAccumulateAsync(input, opts, controller.signal, (done, total) => {
+			progress = { done, total };
+		})
+			.catch(() => null)
+			.then((next) => {
+				if (controller.signal.aborted) return;
+				result = next;
+				progress = null;
+			});
+		return () => controller.abort();
 	});
 
 	let readout = $state<Readout | null>(null);
@@ -200,7 +215,8 @@
 				type="number"
 				step="1"
 				min="1"
-				class="w-10 border-none bg-transparent p-0 font-mono text-[11px] text-primary-container focus:ring-0"
+				placeholder={$_('window.readout.intervalAuto')}
+				class="w-14 border-none bg-transparent p-0 font-mono text-[11px] text-primary-container focus:ring-0"
 				bind:value={payload.intervalMin}
 			/>
 			<span class="font-mono text-[9px] text-on-surface-variant">min</span>
@@ -404,6 +420,14 @@
 				statsSelectEnabled={false}
 				onreadout={(r) => (readout = r)}
 			/>
+		{/if}
+		{#if progress && timeSpan && site}
+			<p
+				role="status"
+				class="absolute top-2 left-1/2 z-10 -translate-x-1/2 rounded border border-outline-variant bg-surface-container-high px-2 py-1 font-mono text-[11px] text-on-surface"
+			>
+				{$_('window.accumulateProgress', { values: progress })}
+			</p>
 		{/if}
 	</div>
 

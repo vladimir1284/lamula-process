@@ -1,6 +1,7 @@
 import type { Scan, MomentType } from '$lib/domain/types';
 import { createCells, cellFlagCode, CELL_FLAG_OK } from '$lib/domain/cells';
 import { beamHeightRangeM } from '$lib/geo/height';
+import { columnGridDims, alignRays } from './columnCommon';
 import { toLinear, fromLinear } from './measure';
 
 /**
@@ -19,9 +20,9 @@ import { toLinear, fromLinear } from './measure';
  * The output is a `Scan` whose gate index is *ground* range (elevation 0, so downstream
  * rendering does not re-project it) and whose azimuth rays are inherited from a reference scan.
  *
- * Azimuth alignment: like the legacy source, this assumes every elevation shares the same ray
- * (azimuth) indexing. Scans whose `numRays` differs from the reference are skipped rather than
- * silently mis-indexed; `result.skipped` reports how many.
+ * Azimuth alignment: the legacy source assumes every elevation shares the same ray (azimuth)
+ * indexing. NEXRAD does not, so rays are matched by azimuth (see `alignRays`). `result.skipped`
+ * counts scans with no azimuth in common with the reference.
  */
 
 export interface CappiOptions {
@@ -40,11 +41,7 @@ export interface CappiResult {
 export function computeCappi(scans: Scan[], opts: CappiOptions): CappiResult {
 	if (scans.length === 0) throw new Error('computeCappi: no scans');
 
-	// Reference geometry: the ray structure of the first scan, and the widest gate count so
-	// every ground gate (≤ source gate, since round(R·cosθ) ≤ R) has a home.
-	const ref = scans[0];
-	const numRays = ref.numRays;
-	const numGates = scans.reduce((m, s) => Math.max(m, s.numGates), 0);
+	const { ref, numRays, numGates } = columnGridDims(scans);
 	const gateLengthM = ref.gateLengthM;
 	const rangeToFirstGateM = ref.rangeToFirstGateM;
 	const siteAltM = opts.siteAltM ?? 0;
@@ -54,7 +51,8 @@ export function computeCappi(scans: Scan[], opts: CappiOptions): CappiResult {
 	let skipped = 0;
 
 	for (const s of scans) {
-		if (s.numRays !== numRays) {
+		const rays = alignRays(ref, s);
+		if (!rays) {
 			skipped++;
 			continue;
 		}
@@ -67,7 +65,8 @@ export function computeCappi(scans: Scan[], opts: CappiOptions): CappiResult {
 			const groundGate = Math.round(r * cos);
 			if (groundGate < 0 || groundGate >= numGates) continue;
 			for (let a = 0; a < numRays; a++) {
-				const srcIdx = a * s.numGates + r;
+				if (rays[a] < 0) continue;
+				const srcIdx = rays[a] * s.numGates + r;
 				if (s.cells.flags[srcIdx] !== CELL_FLAG_OK) continue;
 				const dstIdx = a * numGates + groundGate;
 				sumLin[dstIdx] += toLinear(s.cells.values[srcIdx], opts.moment);
