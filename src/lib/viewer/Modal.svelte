@@ -32,28 +32,26 @@
 {#if open}
 	<div class="fixed inset-0 z-[9999] flex items-center justify-center p-3">
 		<button
-			class="absolute inset-0 cursor-default border-0 bg-black/60 backdrop-blur-sm"
+			class="absolute inset-0 cursor-default border-0 bg-lm-scrim"
 			onclick={onclose}
 			aria-label={$_('common.close')}
 		></button>
 		<div
-			class="glass-panel relative max-h-[90vh] w-full {maxWidthClass} overflow-auto rounded-xl shadow-[0_0_40px_rgba(0,0,0,0.6)]"
+			class="relative max-h-[90vh] w-full border border-lm-border bg-lm-surface shadow-lm-float {maxWidthClass} overflow-auto rounded-lm-panel shadow-lm-float"
 			role="dialog"
 			aria-modal="true"
 			aria-label={title}
 		>
 			{#if title}
 				<div
-					class="flex items-center justify-between border-b border-outline-variant bg-surface-container-high px-4 py-2.5"
+					class="flex items-center justify-between border-b border-lm-border bg-lm-surface px-4 py-2.5"
 				>
-					<span
-						class="flex items-center gap-2 font-mono text-label-mono tracking-tight text-on-surface-variant uppercase"
-					>
-						<span class="material-symbols-outlined text-[18px] text-primary-container">{icon}</span>
+					<span class="flex items-center gap-2 text-lm-label text-lm-text-muted">
+						<span class="material-symbols-outlined text-[18px] text-lm-text-muted">{icon}</span>
 						{title}
 					</span>
 					<button
-						class="text-on-surface-variant transition-colors hover:text-primary-container"
+						class="text-lm-text-muted transition-colors hover:text-lm-text"
 						onclick={onclose}
 						aria-label={$_('common.close')}
 					>

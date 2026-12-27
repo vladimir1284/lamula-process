@@ -109,20 +109,22 @@
 
 <div class="flex h-full flex-col">
 	<div
-		class="flex flex-wrap items-center gap-2 border-b border-outline-variant bg-surface-container-high px-2 py-1.5"
+		class="flex flex-wrap items-center gap-2 border-b border-lm-border bg-lm-surface px-2 py-1.5"
 		style:display={isPanelHidden(win, 'tools') ? 'none' : null}
 	>
-		<span class="font-mono text-[10px] tracking-widest text-on-surface-variant uppercase"
+		<span class="text-lm-caption tracking-[0.6px] text-lm-text-muted uppercase"
 			>{$_('window.crossSectionTitle')}</span
 		>
 		{#if sourceClosed}
-			<span class="rounded bg-dbz-heavy/20 px-2 py-0.5 font-mono text-[10px] text-dbz-heavy">
+			<span
+				class="rounded-lm-sm bg-lm-late-soft px-2 py-0.5 text-lm-label font-semibold text-lm-text"
+			>
 				{$_('window.sourceClosedFrozen')}
 			</span>
 		{/if}
 		<button
 			type="button"
-			class="flex h-7 items-center gap-1 rounded border border-outline-variant bg-surface-container-lowest px-2 font-mono text-[11px] text-on-surface-variant hover:border-primary-container hover:text-primary-container disabled:opacity-40"
+			class="flex h-7 items-center gap-1 rounded-lm-sm border border-lm-border bg-lm-surface px-2 text-lm-caption text-lm-text-muted hover:bg-lm-surface-muted hover:text-lm-text disabled:opacity-40"
 			disabled={sourceClosed || !scans}
 			onclick={() => (payload.line = presetCutLine('EW'))}
 		>
@@ -131,7 +133,7 @@
 		</button>
 		<button
 			type="button"
-			class="flex h-7 items-center gap-1 rounded border border-outline-variant bg-surface-container-lowest px-2 font-mono text-[11px] text-on-surface-variant hover:border-primary-container hover:text-primary-container disabled:opacity-40"
+			class="flex h-7 items-center gap-1 rounded-lm-sm border border-lm-border bg-lm-surface px-2 text-lm-caption text-lm-text-muted hover:bg-lm-surface-muted hover:text-lm-text disabled:opacity-40"
 			disabled={sourceClosed || !scans}
 			onclick={() => (payload.line = presetCutLine('NS'))}
 		>
@@ -141,7 +143,7 @@
 		{#if payload.line}
 			<button
 				type="button"
-				class="flex h-7 items-center gap-1 rounded border border-outline-variant bg-surface-container-lowest px-2 font-mono text-[11px] text-on-surface-variant hover:border-primary-container hover:text-primary-container"
+				class="flex h-7 items-center gap-1 rounded-lm-sm border border-lm-border bg-lm-surface px-2 text-lm-caption text-lm-text-muted hover:bg-lm-surface-muted hover:text-lm-text"
 				onclick={() => (payload.line = null)}
 			>
 				<span class="material-symbols-outlined text-[14px]">restart_alt</span>
@@ -149,22 +151,22 @@
 			</button>
 		{/if}
 		<label
-			class="flex h-7 items-center gap-1 rounded border border-outline-variant bg-surface-container-lowest px-2"
+			class="flex h-7 items-center gap-1 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2"
 		>
-			<span class="font-mono text-[9px] text-on-surface-variant">{$_('window.maxAltitude')}</span>
+			<span class="text-lm-caption text-lm-text-muted">{$_('window.maxAltitude')}</span>
 			<input
 				type="number"
 				step="1"
-				class="w-10 border-none bg-transparent p-0 font-mono text-[11px] text-primary-container focus:ring-0"
+				class="w-10 border-none bg-transparent p-0 text-lm-caption text-lm-text"
 				bind:value={payload.maxHeightKm}
 			/>
-			<span class="font-mono text-[9px] text-on-surface-variant">km</span>
+			<span class="text-lm-caption text-lm-text-muted">km</span>
 		</label>
 		<label
-			class="flex h-7 items-center gap-1 font-mono text-[10px] text-on-surface-variant"
+			class="flex h-7 items-center gap-1 text-lm-caption text-lm-text-muted"
 			title={$_('window.smoothTitle')}
 		>
-			<input type="checkbox" bind:checked={payload.smooth} class="accent-primary-container" />
+			<input type="checkbox" bind:checked={payload.smooth} class="accent-lm-accent" />
 			{$_('window.smoothAbbr')}
 		</label>
 		<ZoomControl {zoom} onZoom={(z) => (zoom = z)} />
@@ -173,7 +175,7 @@
 		</div>
 		<button
 			type="button"
-			class="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:border-primary-container hover:text-primary-container"
+			class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lm-sm border border-lm-border bg-lm-surface text-lm-text-muted hover:bg-lm-surface-muted hover:text-lm-text"
 			onclick={() => onEditScale(sourceChannel?.moment ?? 'dBZ')}
 			aria-label={$_('window.editScale')}
 			title={$_('window.editScale')}
@@ -183,7 +185,7 @@
 		<div class="relative">
 			<button
 				type="button"
-				class="flex h-7 w-7 items-center justify-center rounded border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:border-primary-container hover:text-primary-container"
+				class="flex h-7 w-7 items-center justify-center rounded-lm-sm border border-lm-border bg-lm-surface text-lm-text-muted hover:bg-lm-surface-muted hover:text-lm-text"
 				onclick={() => (showExportMenu = !showExportMenu)}
 				aria-haspopup="true"
 				aria-expanded={showExportMenu}
@@ -195,11 +197,11 @@
 			{#if showExportMenu}
 				<ul
 					role="menu"
-					class="absolute top-full right-0 z-50 mt-1 min-w-44 rounded border border-outline-variant bg-surface-container-high py-1 shadow-lg"
+					class="absolute top-full right-0 z-50 mt-1 min-w-44 rounded-lm-md border border-lm-border bg-lm-surface py-1 shadow-lm-float"
 				>
 					<li>
 						<button
-							class="flex w-full items-center gap-2 px-3 py-2 text-left font-mono text-[11px] text-on-surface hover:bg-surface-variant/20"
+							class="flex w-full items-center gap-2 px-3 py-2 text-left text-lm-caption text-lm-text hover:bg-lm-surface-muted"
 							onclick={() => {
 								showExportMenu = false;
 								exportCurrentImage('both');
@@ -211,7 +213,7 @@
 					</li>
 					<li>
 						<button
-							class="flex w-full items-center gap-2 px-3 py-2 text-left font-mono text-[11px] text-on-surface hover:bg-surface-variant/20"
+							class="flex w-full items-center gap-2 px-3 py-2 text-left text-lm-caption text-lm-text hover:bg-lm-surface-muted"
 							onclick={() => {
 								showExportMenu = false;
 								exportCurrentImage('product');
@@ -226,7 +228,7 @@
 		</div>
 	</div>
 
-	<div class="flex min-h-0 flex-1 flex-col bg-surface-container-lowest">
+	<div class="flex min-h-0 flex-1 flex-col bg-lm-canvas">
 		{#if scans && payload.line}
 			<CrossSectionPanel
 				bind:this={panelRef}
@@ -244,27 +246,25 @@
 				onreadout={(r) => (readout = r)}
 			/>
 		{:else}
-			<p class="px-4 text-center font-mono text-[10px] text-on-surface-variant">
+			<p class="px-4 text-center text-lm-caption text-lm-text-muted">
 				{$_('window.emptyCrossSection')}
 			</p>
 		{/if}
 	</div>
 
-	<div
-		class="grid grid-cols-3 gap-px border-t border-outline-variant bg-surface-container-low font-mono"
-	>
+	<div class="grid grid-cols-3 gap-px border-t border-lm-border bg-lm-surface">
 		{#if readout}
-			<div class="bg-surface-container-low p-2">
-				<p class="text-label-caps text-on-surface-variant">{$_('window.readout.distanceAB')}</p>
-				<p class="text-[11px] text-on-surface">{formatDistanceM(readout.distanceM, unitSystem)}</p>
+			<div class="bg-lm-surface p-2">
+				<p class="text-lm-caption text-lm-text-muted">{$_('window.readout.distanceAB')}</p>
+				<p class="text-lm-caption text-lm-text">{formatDistanceM(readout.distanceM, unitSystem)}</p>
 			</div>
-			<div class="bg-surface-container-low p-2">
-				<p class="text-label-caps text-on-surface-variant">{$_('window.readout.altitude')}</p>
-				<p class="text-[11px] text-on-surface">{formatAltitudeM(readout.heightM, unitSystem)}</p>
+			<div class="bg-lm-surface p-2">
+				<p class="text-lm-caption text-lm-text-muted">{$_('window.readout.altitude')}</p>
+				<p class="text-lm-caption text-lm-text">{formatAltitudeM(readout.heightM, unitSystem)}</p>
 			</div>
-			<div class="bg-surface-container-low p-2">
-				<p class="text-label-caps text-on-surface-variant">{$_('window.readout.value')}</p>
-				<p class="text-[11px] text-dbz-heavy">
+			<div class="bg-lm-surface p-2">
+				<p class="text-lm-caption text-lm-text-muted">{$_('window.readout.value')}</p>
+				<p class="text-lm-label font-semibold text-lm-text">
 					{readout.sample?.value == null
 						? '—'
 						: formatReading(
@@ -275,8 +275,8 @@
 				</p>
 			</div>
 		{:else}
-			<div class="col-span-3 bg-surface-container-low p-2">
-				<p class="text-[11px] text-on-surface-variant">
+			<div class="col-span-3 bg-lm-surface p-2">
+				<p class="text-lm-caption text-lm-text-muted">
 					{$_('window.hoverHintCrossSection')}
 				</p>
 			</div>

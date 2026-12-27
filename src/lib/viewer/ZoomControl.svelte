@@ -15,12 +15,12 @@
 </script>
 
 <div
-	class="flex h-7 shrink-0 items-center gap-1 rounded border border-outline-variant bg-surface-container-lowest px-1"
+	class="flex h-7 shrink-0 items-center gap-1 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-1"
 	title="Zoom"
 >
 	<button
 		type="button"
-		class="flex h-5 w-5 items-center justify-center rounded text-on-surface-variant hover:bg-surface-variant/30 hover:text-primary-container disabled:opacity-30"
+		class="flex h-5 w-5 items-center justify-center rounded-lm-sm text-lm-text-muted hover:bg-lm-surface-muted hover:text-lm-text disabled:opacity-30"
 		disabled={zoom <= min}
 		aria-label="Reducir zoom"
 		onclick={() => onZoom(clamp(zoom - step))}
@@ -29,7 +29,7 @@
 	</button>
 	<button
 		type="button"
-		class="w-11 shrink-0 text-center font-mono text-[10px] text-on-surface-variant hover:text-primary-container"
+		class="w-11 shrink-0 text-center text-lm-caption text-lm-text-muted hover:text-lm-text"
 		title="Restablecer zoom"
 		onclick={() => onZoom(1)}
 	>
@@ -37,7 +37,7 @@
 	</button>
 	<button
 		type="button"
-		class="flex h-5 w-5 items-center justify-center rounded text-on-surface-variant hover:bg-surface-variant/30 hover:text-primary-container disabled:opacity-30"
+		class="flex h-5 w-5 items-center justify-center rounded-lm-sm text-lm-text-muted hover:bg-lm-surface-muted hover:text-lm-text disabled:opacity-30"
 		disabled={zoom >= max}
 		aria-label="Aumentar zoom"
 		onclick={() => onZoom(clamp(zoom + step))}

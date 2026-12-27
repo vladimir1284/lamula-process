@@ -32,7 +32,7 @@
 	<div class="relative" bind:this={root}>
 		<button
 			type="button"
-			class="flex h-7 w-7 items-center justify-center rounded border border-outline-variant bg-surface-container-lowest text-dbz-heavy hover:border-dbz-heavy"
+			class="flex h-7 w-7 items-center justify-center rounded-lm-sm border border-lm-border bg-lm-surface text-lm-late hover:border-lm-late-border"
 			onclick={() => (open = !open)}
 			aria-haspopup="true"
 			aria-expanded={open}
@@ -44,15 +44,11 @@
 		{#if open}
 			<ul
 				role="menu"
-				class="absolute top-full right-0 z-50 mt-1 w-72 rounded border border-outline-variant bg-surface-container-high py-1 shadow-lg"
+				class="absolute top-full right-0 z-50 mt-1 w-72 rounded-lm-md border border-lm-border bg-lm-surface py-1 shadow-lm-float"
 			>
 				{#each notices as notice (notice.id)}
-					<li
-						class="flex items-start gap-2 px-3 py-2 text-left font-mono text-[11px] text-on-surface"
-					>
-						<span class="material-symbols-outlined shrink-0 text-[14px] text-dbz-heavy"
-							>warning</span
-						>
+					<li class="flex items-start gap-2 px-3 py-2 text-left text-lm-caption text-lm-text">
+						<span class="material-symbols-outlined shrink-0 text-[14px] text-lm-late">warning</span>
 						<span>{notice.message}</span>
 					</li>
 				{/each}

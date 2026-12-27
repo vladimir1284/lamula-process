@@ -1,4 +1,6 @@
 <script lang="ts">
+	import AppLogo from '$lib/brand/AppLogo.svelte';
+	import { applyTheme, theme } from '$lib/theme/theme.svelte';
 	import { validCoordinates } from '$lib/application/cotiLocation';
 	import { onMount, untrack } from 'svelte';
 	import { useMachine } from '@xstate/svelte';
@@ -217,22 +219,9 @@
 		await saveSettings(settings);
 	}
 
-	// Keeps <html class="light"> (set synchronously pre-hydration by app.html's inline script)
-	// in sync with the persisted preference, and follows the OS setting live when mode is 'system'.
-	// `isLightTheme` mirrors the same result for the header toggle button's icon.
-	let isLightTheme = $state(false);
-	$effect(() => {
-		const mode = settings.themeMode;
-		const mq = window.matchMedia('(prefers-color-scheme: light)');
-		const apply = () => {
-			isLightTheme = mode === 'light' || (mode === 'system' && mq.matches);
-			document.documentElement.classList.toggle('light', isLightTheme);
-		};
-		apply();
-		if (mode !== 'system') return;
-		mq.addEventListener('change', apply);
-		return () => mq.removeEventListener('change', apply);
-	});
+	// Keeps <html class="dark"> (set synchronously pre-hydration by app.html's inline script) in
+	// sync with the persisted preference, following the OS live when mode is 'system'.
+	$effect(() => applyTheme(settings.themeMode));
 	// Settings modal: which section is active, and (for "Sitios") which saved site is being
 	// edited -- reusing SiteLocationEditor for both the header's "editar ubicación" shortcut and
 	// the general site-data management, so there's a single settings entry point, not two.
@@ -833,41 +822,39 @@
 	onkeydown={(e) => e.key === 'Escape' && (showLayersMenu = false)}
 />
 
-<div
-	class="radar-grid-bg flex h-screen flex-col overflow-hidden bg-surface-container-lowest text-on-surface"
->
+<div class="flex h-screen flex-col overflow-hidden bg-lm-canvas text-lm-text">
 	<!-- ── TopAppBar ─────────────────────────────────────────────────────────── -->
 	<header
-		class="fixed top-0 right-0 left-0 z-50 flex h-12 items-center justify-between border-b border-outline-variant bg-surface-container px-3"
+		class="fixed top-0 right-0 left-0 z-50 flex h-12 items-center justify-between border-b border-lm-border bg-lm-surface px-3"
 	>
 		<div class="flex items-center gap-6">
-			<h1 class="flex items-center gap-2 font-headline text-headline-md font-bold text-primary">
-				<img src="/logo.svg" alt="" class="h-7 w-7" />
-				LAMULA <span class="font-normal text-on-surface-variant">Process</span>
+			<h1 class="flex items-center gap-2 text-lm-title font-bold text-lm-text">
+				<AppLogo size={28} />
+				LAMULA <span class="font-normal text-lm-text-muted">Process</span>
 			</h1>
 			<MenuBar {menus} />
 			{#if observation}
-				<nav class="hidden items-center gap-5 font-mono text-label-mono lg:flex">
+				<nav class="hidden items-center gap-5 text-lm-label lg:flex">
 					<span class="flex items-center gap-2"
-						><span class="text-on-surface-variant">SITIO</span><span class="text-primary"
+						><span class="text-lm-text-muted">SITIO</span><span class="text-lm-text"
 							>{observation.site.name}</span
 						></span
 					>
-					<span class="text-outline-variant">·</span>
+					<span class="text-lm-icon-subtle">·</span>
 					<span class="flex items-center gap-2"
-						><span class="text-on-surface-variant">FECHA</span><span class="text-on-surface"
+						><span class="text-lm-text-muted">FECHA</span><span class="text-lm-text"
 							>{observation.timestamp}</span
 						></span
 					>
-					<span class="text-outline-variant">·</span>
+					<span class="text-lm-icon-subtle">·</span>
 					<span
-						class="rounded border border-primary-container/30 bg-surface-container-high px-2 py-0.5 text-primary-container"
+						class="rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2 py-0.5 text-lm-text"
 						>{observation.design}</span
 					>
 					{#if !georef && effectiveSite}
-						<span class="text-outline-variant">·</span>
+						<span class="text-lm-icon-subtle">·</span>
 						<button
-							class="flex items-center gap-1 text-primary-container transition-opacity hover:opacity-80"
+							class="flex items-center gap-1 text-lm-text transition-opacity hover:opacity-80"
 							onclick={() => openLocationEditor(observation)}
 						>
 							<span class="material-symbols-outlined text-[16px]">edit_location</span>
@@ -880,7 +867,7 @@
 		<div class="flex items-center gap-3">
 			<div class="relative">
 				<button
-					class="flex h-10 items-center gap-1 rounded border border-outline-variant px-2 font-mono text-[11px] text-on-surface-variant transition-colors hover:border-primary-container hover:text-primary-container disabled:opacity-40"
+					class="flex h-10 items-center gap-1 rounded-lm-md border border-lm-border px-2 text-lm-caption text-lm-text-muted transition-colors hover:bg-lm-surface-muted hover:text-lm-text disabled:opacity-40"
 					disabled={!layerTarget}
 					onclick={(e) => {
 						e.stopPropagation();
@@ -896,13 +883,13 @@
 				{#if showLayersMenu && layerTarget}
 					<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 					<div
-						class="absolute top-full right-0 z-50 mt-1 max-h-[80vh] w-64 overflow-y-auto rounded border border-outline-variant bg-surface-container-high p-3 shadow-lg"
+						class="absolute top-full right-0 z-50 mt-1 max-h-[80vh] w-64 overflow-y-auto rounded-lm-md border border-lm-border bg-lm-surface p-3 shadow-lm-float"
 						onclick={(e) => e.stopPropagation()}
 					>
 						<MapLayerControls {...layerTarget} />
 						<button
 							type="button"
-							class="mt-2 flex w-full items-center justify-center gap-1 rounded border border-outline-variant px-2 py-1.5 font-mono text-[11px] text-on-surface transition-colors hover:border-primary-container hover:text-primary-container"
+							class="mt-2 flex w-full items-center justify-center gap-1 rounded-lm-sm border border-lm-border px-2 py-1.5 text-lm-caption text-lm-text transition-colors hover:bg-lm-surface-muted hover:text-lm-text"
 							title={$_('window.saveLayersDefaultHint')}
 							onclick={saveLayersAsDefault}
 						>
@@ -917,17 +904,17 @@
 				{/if}
 			</div>
 			<button
-				class="flex h-10 w-10 items-center justify-center rounded border border-outline-variant text-on-surface-variant transition-colors hover:border-primary-container hover:text-primary-container"
-				onclick={() => updateSettings({ themeMode: isLightTheme ? 'dark' : 'light' })}
+				class="flex h-10 w-10 items-center justify-center rounded-lm-md border border-lm-border text-lm-text-muted transition-colors hover:bg-lm-surface-muted hover:text-lm-text"
+				onclick={() => updateSettings({ themeMode: theme.dark ? 'light' : 'dark' })}
 				aria-label={$_('common.toggleTheme')}
 				title={$_('common.toggleTheme')}
 			>
 				<span class="material-symbols-outlined text-[20px]"
-					>{isLightTheme ? 'dark_mode' : 'light_mode'}</span
+					>{theme.dark ? 'light_mode' : 'dark_mode'}</span
 				>
 			</button>
 			<button
-				class="flex h-10 w-10 items-center justify-center rounded border border-outline-variant text-on-surface-variant transition-colors hover:border-primary-container hover:text-primary-container"
+				class="flex h-10 w-10 items-center justify-center rounded-lm-md border border-lm-border text-lm-text-muted transition-colors hover:bg-lm-surface-muted hover:text-lm-text"
 				onclick={() => (showSettings = true)}
 				aria-label={$_('common.settings')}
 				title={$_('common.settings')}
@@ -939,19 +926,19 @@
 
 	<!-- ── SideNavBar: product catalog (each click opens a window) ───────────── -->
 	<aside
-		class={`fixed top-0 left-0 z-40 flex h-full flex-col overflow-y-auto border-r border-outline-variant bg-surface-container-low pt-12 transition-[width] ${sidebarCollapsed ? 'w-sidebar-collapsed-width' : 'w-sidebar-width'}`}
+		class={`fixed top-0 left-0 z-40 flex h-full flex-col overflow-y-auto border-r border-lm-border bg-lm-surface pt-12 transition-[width] ${sidebarCollapsed ? 'w-sidebar-collapsed-width' : 'w-sidebar-width'}`}
 	>
 		<div class={sidebarCollapsed ? 'space-y-5 px-2 py-4' : 'space-y-4 p-3'}>
 			<div>
 				<div class="mb-2 flex items-center justify-between px-1">
 					{#if !sidebarCollapsed}
-						<p class="font-mono text-[10px] tracking-widest text-outline uppercase">
+						<p class="text-lm-caption tracking-[0.6px] text-lm-text-muted uppercase">
 							{$_('sidebar.product')}
 						</p>
 					{/if}
 					<button
 						type="button"
-						class="flex h-7 w-7 items-center justify-center rounded text-on-surface-variant transition-colors hover:bg-surface-variant hover:text-primary-container"
+						class="flex h-7 w-7 items-center justify-center rounded-lm-sm text-lm-text-muted transition-colors hover:bg-lm-surface-muted hover:text-lm-text"
 						onclick={toggleSidebar}
 						aria-label={sidebarCollapsed ? $_('sidebar.expandPanel') : $_('sidebar.collapsePanel')}
 						title={sidebarCollapsed ? $_('sidebar.expandPanel') : $_('sidebar.collapsePanel')}
@@ -961,20 +948,18 @@
 						>
 					</button>
 				</div>
-				<div class="space-y-3 font-mono text-label-mono">
+				<div class="space-y-3 text-lm-label">
 					{#each PRODUCT_GROUPS as group (group.label)}
 						<div>
 							{#if !sidebarCollapsed}
-								<p
-									class="mb-1 px-1 text-[10px] tracking-wider text-on-surface-variant/60 uppercase"
-								>
+								<p class="mb-1 px-1 text-lm-caption tracking-[0.6px] text-lm-text-muted uppercase">
 									{$_(group.label)}
 								</p>
 							{/if}
 							{#each group.items as item (item.id)}
 								<button
 									type="button"
-									class={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-on-surface-variant transition-all hover:bg-surface-variant disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent ${sidebarCollapsed ? 'justify-center' : ''}`}
+									class={`flex w-full items-center gap-3 rounded-lm-md px-3 py-2 text-left text-lm-text-muted transition-all hover:bg-lm-surface-muted disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent ${sidebarCollapsed ? 'justify-center' : ''}`}
 									disabled={isCatalogItemDisabled(item.id)}
 									title={itemTitle(item)}
 									onclick={() => launchCatalogItem(item.id)}
@@ -984,7 +969,7 @@
 								</button>
 							{/each}
 							{#if group.label === 'catalog.groups.crossSections' && !focusedMap && !sidebarCollapsed}
-								<p class="px-3 py-1 font-mono text-[9px] text-on-surface-variant/70">
+								<p class="px-3 py-1 text-lm-caption text-lm-text-muted">
 									{$_('sidebar.needsFocusedMap')}
 								</p>
 							{/if}
@@ -1002,17 +987,17 @@
 		<div class="flex min-h-0 flex-1 flex-col space-y-gutter">
 			{#if error}
 				<div
-					class="flex flex-col gap-1.5 rounded-xl border border-error/40 bg-error-container/20 px-4 py-3 font-mono text-label-mono text-error"
+					class="flex flex-col gap-1.5 rounded-lm-panel border border-lm-alert/40 bg-lm-alert-soft px-4 py-3 text-lm-label text-lm-alert"
 				>
 					<div class="flex items-center gap-3">
 						<span class="material-symbols-outlined text-[18px]">error</span>
 						{$_('common.errorGeneric')}
 					</div>
 					<details class="ml-[30px]">
-						<summary class="cursor-pointer text-[11px] text-error/80 hover:text-error">
+						<summary class="cursor-pointer text-lm-caption text-lm-alert hover:text-lm-alert">
 							{$_('common.showTechnicalDetail')}
 						</summary>
-						<p class="mt-1 text-[11px] break-all text-error/80">{error}</p>
+						<p class="mt-1 text-lm-caption break-all text-lm-alert">{error}</p>
 					</details>
 				</div>
 			{/if}
@@ -1026,19 +1011,19 @@
 				{/if}
 				{#if !observation && windowStore.windows.length === 0}
 					<div
-						class="glass-panel absolute inset-0 z-10 flex flex-col items-center justify-center gap-5 rounded-xl px-6 text-center"
+						class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-5 bg-lm-canvas px-6 text-center"
 					>
-						<img src="/logo.svg" alt="Lamula" class="h-[96px] w-[96px]" />
+						<AppLogo size={96} />
 						<div>
-							<h2 class="font-headline text-headline-md text-on-surface">
+							<h2 class="text-lm-title text-lm-text">
 								{$_('onboarding.title')}
 							</h2>
-							<p class="mt-1 text-body-sm text-on-surface-variant">
+							<p class="mt-1 text-lm-body-sm text-lm-text-muted">
 								{$_('onboarding.formats')}
 							</p>
 						</div>
 						<button
-							class="flex h-10 items-center gap-2 rounded bg-primary-container px-4 font-mono text-label-mono text-on-primary-container transition-all hover:opacity-90 active:scale-95 disabled:opacity-50"
+							class="flex h-10 items-center gap-2 rounded-lm-md bg-lm-primary px-4 text-lm-label text-lm-on-primary transition-all hover:opacity-90 active:scale-95 disabled:opacity-50"
 							onclick={() => send({ type: 'OPEN' })}
 							disabled={loading}
 						>
@@ -1046,7 +1031,7 @@
 							{loading ? $_('onboarding.opening') : $_('onboarding.openFile')}
 						</button>
 						<button
-							class="flex h-10 items-center gap-2 rounded border border-outline-variant px-4 font-mono text-label-mono text-on-surface transition-colors hover:border-primary-container hover:text-primary-container disabled:opacity-50"
+							class="flex h-10 items-center gap-2 rounded-lm-md border border-lm-border px-4 text-lm-label text-lm-text transition-colors hover:bg-lm-surface-muted hover:text-lm-text disabled:opacity-50"
 							onclick={() => (showAwsExplorer = true)}
 							disabled={loading}
 						>
@@ -1061,37 +1046,37 @@
 							{@const mapObs = observationById((w.payload as MapWindowPayload).observationId)}
 							<div class="flex min-w-0 flex-1 items-center gap-3 overflow-hidden">
 								<div class="flex shrink-0 flex-col leading-none">
-									<span class="font-mono text-[14px] font-bold text-on-surface">
+									<span class="text-[14px] leading-none font-bold text-lm-text">
 										{mapObs ? formatUtcTimeHms(mapObs.timestamp) : '--:--:--'}
 									</span>
-									<span class="font-mono text-[11px] text-on-surface-variant">
+									<span class="text-lm-caption leading-none text-lm-text-muted">
 										{mapObs ? formatUtcDateYmd(mapObs.timestamp) : ''}
 									</span>
 								</div>
 								{#if mapObs}
-									<span class="flex shrink-0 items-center gap-1 font-mono text-[11px]">
-										<span class="text-on-surface-variant">{$_('window.radarLabel')}</span>
-										<span class="text-primary-container">{mapObs.site.name}</span>
+									<span class="flex shrink-0 items-center gap-1 text-lm-caption">
+										<span class="text-lm-text-muted">{$_('window.radarLabel')}</span>
+										<span class="text-lm-text">{mapObs.site.name}</span>
 									</span>
 								{/if}
 								<span
-									class="shrink-0 truncate font-mono text-[10px] tracking-widest text-on-surface-variant uppercase"
+									class="shrink-0 truncate text-lm-caption tracking-[0.6px] text-lm-text-muted uppercase"
 								>
 									{$_(catalogLabel((w.payload as MapWindowPayload).product))}
 								</span>
 								{#if ['PPI', 'RAIN', 'WIND_SPEED'].includes((w.payload as MapWindowPayload).product)}
-									<span class="flex shrink-0 items-center gap-1 font-mono text-[11px]">
-										<span class="text-on-surface-variant">{$_('window.elevLabel')}</span>
-										<span class="text-primary-container"
+									<span class="flex shrink-0 items-center gap-1 text-lm-caption">
+										<span class="text-lm-text-muted">{$_('window.elevLabel')}</span>
+										<span class="text-lm-text"
 											>{(w.payload as MapWindowPayload).elevationDeg.toFixed(1)}°</span
 										>
 									</span>
 								{/if}
 								{#if mapObs?.design}
-									<span class="flex shrink-0 items-center gap-1 font-mono text-[10px]">
-										<span class="text-on-surface-variant">{$_('window.vcpLabel')}</span>
+									<span class="flex shrink-0 items-center gap-1 text-lm-caption">
+										<span class="text-lm-text-muted">{$_('window.vcpLabel')}</span>
 										<span
-											class="rounded border border-primary-container/30 bg-surface-container-lowest px-1.5 py-0.5 text-primary-container"
+											class="rounded-lm-sm border border-lm-border bg-lm-surface-muted px-1.5 py-0.5 text-lm-text"
 										>
 											{mapObs.design}
 										</span>
@@ -1316,13 +1301,13 @@
 	>
 		<div class="flex flex-col gap-4">
 			<!-- Section tabs. -->
-			<div class="flex gap-1 border-b border-outline-variant font-mono text-label-mono uppercase">
+			<div class="flex gap-1 border-b border-lm-border text-lm-label">
 				{#each [{ id: 'unidades', label: 'settings.tabs.units', icon: 'straighten' }, { id: 'sitios', label: 'settings.tabs.sites', icon: 'pin_drop' }, { id: 'paletas', label: 'settings.tabs.palettes', icon: 'palette' }, { id: 'calculo', label: 'settings.tabs.calc', icon: 'functions' }, { id: 'vista', label: 'settings.tabs.view', icon: 'visibility' }, { id: 'idioma', label: 'settings.tabs.language', icon: 'translate' }] as tab (tab.id)}
 					<button
 						class="flex items-center gap-1.5 border-b-2 px-3 py-2 transition-colors {settingsTab ===
 						tab.id
-							? 'border-primary-container text-primary-container'
-							: 'border-transparent text-on-surface-variant hover:text-on-surface'}"
+							? 'border-lm-accent text-lm-accent'
+							: 'border-transparent text-lm-text-muted hover:text-lm-text'}"
 						onclick={() => (settingsTab = tab.id as typeof settingsTab)}
 					>
 						<span class="material-symbols-outlined text-[16px]">{tab.icon}</span>
@@ -1333,27 +1318,27 @@
 
 			{#if settingsTab === 'unidades'}
 				<div class="space-y-3">
-					<h3 class="font-mono text-label-mono tracking-widest text-on-surface uppercase">
+					<h3 class="text-lm-caption tracking-[0.6px] text-lm-text-muted uppercase">
 						{$_('settings.units.heading')}
 					</h3>
-					<p class="font-mono text-[10px] text-on-surface-variant">
+					<p class="text-lm-caption text-lm-text-muted">
 						{$_('settings.units.description')}
 					</p>
 					<div class="flex gap-2">
 						<button
-							class="flex items-center gap-2 rounded border px-4 py-2 font-mono text-label-mono transition-colors {unitSystem ===
+							class="flex items-center gap-2 rounded-lm-sm border px-4 py-2 text-lm-label transition-colors {unitSystem ===
 							'metric'
-								? 'border-primary-container bg-primary-container text-on-primary-container'
-								: 'border-outline-variant bg-surface-container-high text-on-surface-variant hover:border-primary-container'}"
+								? 'border-lm-accent bg-lm-accent-soft text-lm-accent'
+								: 'border-lm-border bg-lm-surface-muted text-lm-text-muted hover:bg-lm-surface-muted'}"
 							onclick={() => updateSettings({ unitSystem: 'metric' })}
 						>
 							{$_('settings.units.metric')}
 						</button>
 						<button
-							class="flex items-center gap-2 rounded border px-4 py-2 font-mono text-label-mono transition-colors {unitSystem ===
+							class="flex items-center gap-2 rounded-lm-sm border px-4 py-2 text-lm-label transition-colors {unitSystem ===
 							'imperial'
-								? 'border-primary-container bg-primary-container text-on-primary-container'
-								: 'border-outline-variant bg-surface-container-high text-on-surface-variant hover:border-primary-container'}"
+								? 'border-lm-accent bg-lm-accent-soft text-lm-accent'
+								: 'border-lm-border bg-lm-surface-muted text-lm-text-muted hover:bg-lm-surface-muted'}"
 							onclick={() => updateSettings({ unitSystem: 'imperial' })}
 						>
 							{$_('settings.units.imperial')}
@@ -1364,11 +1349,11 @@
 				<div class="space-y-4">
 					{#if editingSiteKey}
 						<div class="flex items-center justify-between">
-							<h3 class="font-mono text-label-mono tracking-widest text-on-surface uppercase">
+							<h3 class="text-lm-caption tracking-[0.6px] text-lm-text-muted uppercase">
 								{$_('settings.sites.editing', { values: { key: editingSiteKey } })}
 							</h3>
 							<button
-								class="font-mono text-[10px] text-on-surface-variant hover:text-primary-container"
+								class="text-lm-caption text-lm-text-muted hover:text-lm-text"
 								onclick={cancelSiteEdit}
 							>
 								{$_('settings.sites.backToList')}
@@ -1382,25 +1367,25 @@
 						/>
 					{:else}
 						<div>
-							<h3 class="mb-1 font-mono text-label-mono tracking-widest text-on-surface uppercase">
+							<h3 class="mb-1 text-lm-caption tracking-[0.6px] text-lm-text-muted uppercase">
 								{$_('settings.sites.heading')}
 							</h3>
-							<p class="mb-3 font-mono text-[10px] text-on-surface-variant">
+							<p class="mb-3 text-lm-caption text-lm-text-muted">
 								{$_('settings.sites.description')}
 							</p>
 							{#if Object.keys(siteList).length > 0}
-								<ul class="mb-3 divide-y divide-outline-variant/30 font-mono text-label-mono">
+								<ul class="mb-3 divide-y divide-lm-border text-lm-label">
 									{#each Object.entries(siteList) as [key, loc] (key)}
 										<li class="flex items-center gap-3 py-2">
-											<span class="w-20 shrink-0 text-on-surface">{key}</span>
-											<span class="flex-1 text-[11px] text-on-surface-variant">
+											<span class="w-20 shrink-0 text-lm-text">{key}</span>
+											<span class="flex-1 text-lm-caption text-lm-text-muted">
 												{fmt(loc.lat, 4)}°, {fmt(loc.lon, 4)}° · {formatAltitudeM(
 													loc.altM,
 													unitSystem
 												)}
 											</span>
 											<button
-												class="text-on-surface-variant transition-colors hover:text-primary-container"
+												class="text-lm-text-muted transition-colors hover:text-lm-text"
 												aria-label={$_('settings.sites.editAria', { values: { key } })}
 												title={$_('common.edit')}
 												onclick={() => (editingSiteKey = key)}
@@ -1408,7 +1393,7 @@
 												<span class="material-symbols-outlined text-[16px]">edit</span>
 											</button>
 											<button
-												class="text-on-surface-variant transition-colors hover:text-dbz-heavy"
+												class="text-lm-text-muted transition-colors hover:text-lm-alert"
 												aria-label={$_('settings.sites.deleteAria', { values: { key } })}
 												title={$_('common.delete')}
 												onclick={() => removeSiteLocation(key)}
@@ -1419,20 +1404,20 @@
 									{/each}
 								</ul>
 							{:else}
-								<p class="mb-3 font-mono text-[10px] text-on-surface-variant">
+								<p class="mb-3 text-lm-caption text-lm-text-muted">
 									{$_('settings.sites.empty')}
 								</p>
 							{/if}
-							<div class="flex flex-wrap gap-2 border-t border-outline-variant pt-4">
+							<div class="flex flex-wrap gap-2 border-t border-lm-border pt-4">
 								<button
-									class="flex items-center gap-1 rounded border border-outline-variant bg-surface-container-high px-3 py-2 font-mono text-label-mono text-on-surface transition-colors hover:border-primary-container"
+									class="flex items-center gap-1 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-3 py-2 text-lm-label text-lm-text transition-colors hover:bg-lm-surface-muted"
 									onclick={exportSiteDataFile}
 								>
 									<span class="material-symbols-outlined text-[16px]">download</span>
 									{$_('common.export')}
 								</button>
 								<label
-									class="flex cursor-pointer items-center gap-1 rounded border border-outline-variant bg-surface-container-high px-3 py-2 font-mono text-label-mono text-on-surface transition-colors hover:border-primary-container"
+									class="flex cursor-pointer items-center gap-1 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-3 py-2 text-lm-label text-lm-text transition-colors hover:bg-lm-surface-muted"
 								>
 									<span class="material-symbols-outlined text-[16px]">upload</span>
 									{$_('common.import')}
@@ -1444,7 +1429,7 @@
 									/>
 								</label>
 								<button
-									class="flex items-center gap-1 rounded border border-outline-variant bg-surface-container-high px-3 py-2 font-mono text-label-mono text-on-surface transition-colors hover:border-primary-container"
+									class="flex items-center gap-1 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-3 py-2 text-lm-label text-lm-text transition-colors hover:bg-lm-surface-muted"
 									onclick={loadKnownSites}
 								>
 									<span class="material-symbols-outlined text-[16px]">public</span>
@@ -1457,23 +1442,21 @@
 			{:else if settingsTab === 'paletas'}
 				<div class="space-y-5">
 					<div>
-						<h3 class="mb-1 font-mono text-label-mono tracking-widest text-on-surface uppercase">
+						<h3 class="mb-1 text-lm-caption tracking-[0.6px] text-lm-text-muted uppercase">
 							{$_('settings.palettes.byVariableHeading')}
 						</h3>
-						<p class="mb-3 font-mono text-[10px] text-on-surface-variant">
+						<p class="mb-3 text-lm-caption text-lm-text-muted">
 							{$_('settings.palettes.byVariableDescription')}
 						</p>
 						<div class="grid grid-cols-1 gap-2">
 							{#each MOMENTS as m (m)}
 								<label class="flex items-center gap-3">
-									<span class="w-20 shrink-0 font-mono text-label-mono text-on-surface-variant"
-										>{m}</span
-									>
+									<span class="w-20 shrink-0 text-lm-label text-lm-text-muted">{m}</span>
 									<div
-										class="flex h-9 flex-1 items-center rounded border border-outline-variant bg-surface-container-high px-3"
+										class="flex h-9 flex-1 items-center rounded-lm-sm border border-lm-border bg-lm-surface-muted px-3"
 									>
 										<select
-											class="w-full cursor-pointer border-none bg-transparent p-0 font-mono text-label-mono text-on-surface focus:ring-0"
+											class="w-full cursor-pointer border-none bg-transparent p-0 text-lm-label text-lm-text"
 											value={book.assignments[m]}
 											onchange={(e) => onAssign(m, (e.currentTarget as HTMLSelectElement).value)}
 										>
@@ -1488,23 +1471,21 @@
 					</div>
 
 					<div>
-						<h3 class="mb-1 font-mono text-label-mono tracking-widest text-on-surface uppercase">
+						<h3 class="mb-1 text-lm-caption tracking-[0.6px] text-lm-text-muted uppercase">
 							{$_('settings.palettes.byProductHeading')}
 						</h3>
-						<p class="mb-3 font-mono text-[10px] text-on-surface-variant">
+						<p class="mb-3 text-lm-caption text-lm-text-muted">
 							{$_('settings.palettes.byProductDescription')}
 						</p>
 						<div class="grid grid-cols-1 gap-2">
 							{#each PRODUCT_PALETTE_KEYS as pk (pk.key)}
 								<label class="flex items-center gap-3">
-									<span class="w-20 shrink-0 font-mono text-label-mono text-on-surface-variant"
-										>{$_(pk.label)}</span
-									>
+									<span class="w-20 shrink-0 text-lm-label text-lm-text-muted">{$_(pk.label)}</span>
 									<div
-										class="flex h-9 flex-1 items-center rounded border border-outline-variant bg-surface-container-high px-3"
+										class="flex h-9 flex-1 items-center rounded-lm-sm border border-lm-border bg-lm-surface-muted px-3"
 									>
 										<select
-											class="w-full cursor-pointer border-none bg-transparent p-0 font-mono text-label-mono text-on-surface focus:ring-0"
+											class="w-full cursor-pointer border-none bg-transparent p-0 text-lm-label text-lm-text"
 											value={book.assignments[pk.key]}
 											onchange={(e) =>
 												onAssign(pk.key, (e.currentTarget as HTMLSelectElement).value)}
@@ -1519,16 +1500,16 @@
 						</div>
 					</div>
 
-					<div class="flex flex-wrap gap-2 border-t border-outline-variant pt-4">
+					<div class="flex flex-wrap gap-2 border-t border-lm-border pt-4">
 						<button
-							class="flex items-center gap-2 rounded border border-outline-variant bg-surface-container-high px-3 py-1.5 font-mono text-label-mono text-on-surface-variant transition-colors hover:border-primary-container hover:text-primary-container"
+							class="flex items-center gap-2 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-3 py-1.5 text-lm-label text-lm-text-muted transition-colors hover:bg-lm-surface-muted hover:text-lm-text"
 							onclick={downloadPaletteBook}
 						>
 							<span class="material-symbols-outlined text-[16px]">download</span>
 							{$_('settings.palettes.export')}
 						</button>
 						<label
-							class="flex cursor-pointer items-center gap-2 rounded border border-outline-variant bg-surface-container-high px-3 py-1.5 font-mono text-label-mono text-on-surface-variant transition-colors hover:border-primary-container hover:text-primary-container"
+							class="flex cursor-pointer items-center gap-2 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-3 py-1.5 text-lm-label text-lm-text-muted transition-colors hover:bg-lm-surface-muted hover:text-lm-text"
 						>
 							<span class="material-symbols-outlined text-[16px]">upload</span>
 							{$_('settings.palettes.import')}
@@ -1543,41 +1524,41 @@
 				</div>
 			{:else if settingsTab === 'calculo'}
 				<div class="space-y-3">
-					<h3 class="font-mono text-label-mono tracking-widest text-on-surface uppercase">
+					<h3 class="text-lm-caption tracking-[0.6px] text-lm-text-muted uppercase">
 						{$_('settings.calc.heading')}
 					</h3>
-					<p class="font-mono text-[10px] text-on-surface-variant">
+					<p class="text-lm-caption text-lm-text-muted">
 						{$_('settings.calc.description')}
 					</p>
 					<div class="flex gap-4">
 						<label class="flex items-center gap-2">
-							<span class="font-mono text-label-mono text-on-surface-variant">Z-R A</span>
+							<span class="text-lm-label text-lm-text-muted">Z-R A</span>
 							<input
 								type="number"
 								step="10"
-								class="w-20 rounded border border-outline-variant bg-surface-container-high px-2 py-1 font-mono text-label-mono text-on-surface"
+								class="w-20 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2 py-1 text-lm-label text-lm-text"
 								value={settings.zrA}
 								onchange={(e) =>
 									updateSettings({ zrA: Number((e.currentTarget as HTMLInputElement).value) })}
 							/>
 						</label>
 						<label class="flex items-center gap-2">
-							<span class="font-mono text-label-mono text-on-surface-variant">Z-R B</span>
+							<span class="text-lm-label text-lm-text-muted">Z-R B</span>
 							<input
 								type="number"
 								step="0.1"
-								class="w-20 rounded border border-outline-variant bg-surface-container-high px-2 py-1 font-mono text-label-mono text-on-surface"
+								class="w-20 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2 py-1 text-lm-label text-lm-text"
 								value={settings.zrB}
 								onchange={(e) =>
 									updateSettings({ zrB: Number((e.currentTarget as HTMLInputElement).value) })}
 							/>
 						</label>
 					</div>
-					<div class="space-y-2 border-t border-outline-variant pt-4">
-						<h3 class="font-mono text-label-mono tracking-widest text-on-surface uppercase">
+					<div class="space-y-2 border-t border-lm-border pt-4">
+						<h3 class="text-lm-caption tracking-[0.6px] text-lm-text-muted uppercase">
 							{$_('settings.calc.speckleHeading')}
 						</h3>
-						<p class="font-mono text-[10px] text-on-surface-variant">
+						<p class="text-lm-caption text-lm-text-muted">
 							{$_('settings.calc.speckleDescription')}
 						</p>
 						<label class="flex items-center gap-2">
@@ -1585,7 +1566,7 @@
 								type="number"
 								min="0"
 								step="100"
-								class="w-24 rounded border border-outline-variant bg-surface-container-high px-2 py-1 font-mono text-label-mono text-on-surface"
+								class="w-24 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2 py-1 text-lm-label text-lm-text"
 								value={settings.speckleDistanceM}
 								onchange={(e) =>
 									updateSettings({
@@ -1595,108 +1576,108 @@
 										)
 									})}
 							/>
-							<span class="font-mono text-label-mono text-on-surface-variant">m</span>
+							<span class="text-lm-label text-lm-text-muted">m</span>
 						</label>
 					</div>
 				</div>
 			{:else if settingsTab === 'vista'}
 				<div class="space-y-3">
-					<h3 class="font-mono text-label-mono tracking-widest text-on-surface uppercase">
+					<h3 class="text-lm-caption tracking-[0.6px] text-lm-text-muted uppercase">
 						{$_('settings.view.heading')}
 					</h3>
-					<p class="font-mono text-[10px] text-on-surface-variant">
+					<p class="text-lm-caption text-lm-text-muted">
 						{$_('settings.view.description')}
 					</p>
 					<div class="flex gap-2">
 						{#each [['dark', 'settings.view.themeDark'], ['light', 'settings.view.themeLight'], ['system', 'settings.view.themeSystem']] as [mode, labelKey] (mode)}
 							<button
-								class="flex items-center gap-2 rounded border px-4 py-2 font-mono text-label-mono transition-colors {settings.themeMode ===
+								class="flex items-center gap-2 rounded-lm-sm border px-4 py-2 text-lm-label transition-colors {settings.themeMode ===
 								mode
-									? 'border-primary-container bg-primary-container text-on-primary-container'
-									: 'border-outline-variant bg-surface-container-high text-on-surface-variant hover:border-primary-container'}"
+									? 'border-lm-accent bg-lm-accent-soft text-lm-accent'
+									: 'border-lm-border bg-lm-surface-muted text-lm-text-muted hover:bg-lm-surface-muted'}"
 								onclick={() => updateSettings({ themeMode: mode as AppSettings['themeMode'] })}
 							>
 								{$_(labelKey)}
 							</button>
 						{/each}
 					</div>
-					<label class="flex items-center gap-2 font-mono text-label-mono text-on-surface-variant">
+					<label class="flex items-center gap-2 text-lm-label text-lm-text-muted">
 						<input
 							type="checkbox"
 							checked={settings.showLatLonGrid}
-							class="accent-primary-container"
+							class="accent-lm-accent"
 							onchange={(e) =>
 								updateSettings({ showLatLonGrid: (e.currentTarget as HTMLInputElement).checked })}
 						/>
 						{$_('settings.view.showLatLonGrid')}
 					</label>
-					<label class="flex items-center gap-2 font-mono text-label-mono text-on-surface-variant">
+					<label class="flex items-center gap-2 text-lm-label text-lm-text-muted">
 						<input
 							type="checkbox"
 							checked={settings.showScale}
-							class="accent-primary-container"
+							class="accent-lm-accent"
 							onchange={(e) =>
 								updateSettings({ showScale: (e.currentTarget as HTMLInputElement).checked })}
 						/>
 						{$_('settings.view.showScale')}
 					</label>
-					<label class="flex items-center gap-2 font-mono text-label-mono text-on-surface-variant">
+					<label class="flex items-center gap-2 text-lm-label text-lm-text-muted">
 						<input
 							type="checkbox"
 							checked={settings.showSiteMarker}
-							class="accent-primary-container"
+							class="accent-lm-accent"
 							onchange={(e) =>
 								updateSettings({ showSiteMarker: (e.currentTarget as HTMLInputElement).checked })}
 						/>
 						{$_('settings.view.showSiteMarker')}
 					</label>
-					<label class="flex items-center gap-2 font-mono text-label-mono text-on-surface-variant">
+					<label class="flex items-center gap-2 text-lm-label text-lm-text-muted">
 						<input
 							type="checkbox"
 							checked={settings.showCutGuide}
-							class="accent-primary-container"
+							class="accent-lm-accent"
 							onchange={(e) =>
 								updateSettings({ showCutGuide: (e.currentTarget as HTMLInputElement).checked })}
 						/>
 						{$_('settings.view.showCutGuide')}
 					</label>
-					<label class="flex items-center gap-2 font-mono text-label-mono text-on-surface-variant">
+					<label class="flex items-center gap-2 text-lm-label text-lm-text-muted">
 						<input
 							type="checkbox"
 							checked={settings.showVadBarbs}
-							class="accent-primary-container"
+							class="accent-lm-accent"
 							onchange={(e) =>
 								updateSettings({ showVadBarbs: (e.currentTarget as HTMLInputElement).checked })}
 						/>
 						{$_('settings.view.showVadBarbs')}
 					</label>
-					<label class="flex items-center gap-2 font-mono text-label-mono text-on-surface-variant">
+					<label class="flex items-center gap-2 text-lm-label text-lm-text-muted">
 						<input
 							type="checkbox"
 							checked={settings.imageSmoothing}
-							class="accent-primary-container"
+							class="accent-lm-accent"
 							onchange={(e) =>
 								updateSettings({ imageSmoothing: (e.currentTarget as HTMLInputElement).checked })}
 						/>
 						{$_('settings.view.imageSmoothing')}
 					</label>
-					<div class="space-y-2 border-t border-outline-variant pt-4">
-						<h3 class="font-mono text-label-mono tracking-widest text-on-surface uppercase">
+					<div class="space-y-2 border-t border-lm-border pt-4">
+						<h3 class="text-lm-caption tracking-[0.6px] text-lm-text-muted uppercase">
 							{$_('settings.view.overlayLines.heading')}
 						</h3>
-						<p class="font-mono text-[10px] text-on-surface-variant">
+						<p class="text-lm-caption text-lm-text-muted">
 							{$_('settings.view.overlayLines.description')}
 						</p>
 						<div class="flex items-center gap-2">
-							<span class="font-mono text-label-mono text-on-surface-variant"
+							<span class="text-lm-label text-lm-text-muted"
 								>{$_('settings.view.overlayLines.color')}</span
 							>
 							{#each [['auto', 'settings.view.overlayLines.colorAuto'], ['white', 'settings.view.overlayLines.colorWhite'], ['black', 'settings.view.overlayLines.colorBlack']] as [mode, labelKey] (mode)}
 								<button
-									class="flex items-center gap-2 rounded border px-3 py-1.5 font-mono text-label-mono transition-colors {settings.overlayLineColor ===
+									class="flex items-center gap-2 rounded-lm-sm border px-3 py-1.5 text-lm-label transition-colors {settings.overlayLineColor ===
 									mode
-										? 'border-primary-container bg-primary-container text-on-primary-container'
-										: 'border-outline-variant bg-surface-container-high text-on-surface-variant hover:border-primary-container'}"
+										? 'border-lm-accent bg-lm-accent-soft text-lm-accent'
+										: 'border-lm-border bg-lm-surface-muted text-lm-text-muted hover:bg-lm-surface-muted'}"
 									onclick={() =>
 										updateSettings({ overlayLineColor: mode as AppSettings['overlayLineColor'] })}
 								>
@@ -1705,14 +1686,14 @@
 							{/each}
 						</div>
 						<label class="flex items-center gap-2">
-							<span class="font-mono text-label-mono text-on-surface-variant"
+							<span class="text-lm-label text-lm-text-muted"
 								>{$_('settings.view.overlayLines.width')}</span
 							>
 							<input
 								type="number"
 								min="1"
 								step="1"
-								class="w-16 rounded border border-outline-variant bg-surface-container-high px-2 py-1 font-mono text-label-mono text-on-surface"
+								class="w-16 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2 py-1 text-lm-label text-lm-text"
 								value={settings.overlayLineWidthPx}
 								onchange={(e) =>
 									updateSettings({
@@ -1722,19 +1703,17 @@
 										)
 									})}
 							/>
-							<span class="font-mono text-label-mono text-on-surface-variant">px</span>
+							<span class="text-lm-label text-lm-text-muted">px</span>
 						</label>
 						<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-							<span class="font-mono text-label-mono text-on-surface-variant"
+							<span class="text-lm-label text-lm-text-muted"
 								>{$_('settings.view.overlayLines.lineStyle')}</span
 							>
 							{#each [['ringsDashed', 'settings.view.overlayLines.rings'], ['radialsDashed', 'settings.view.overlayLines.radials'], ['gridDashed', 'settings.view.overlayLines.grid']] as [key, labelKey] (key)}
 								<label class="flex items-center gap-2">
-									<span class="font-mono text-label-mono text-on-surface-variant"
-										>{$_(labelKey)}</span
-									>
+									<span class="text-lm-label text-lm-text-muted">{$_(labelKey)}</span>
 									<select
-										class="rounded border border-outline-variant bg-surface-container-high px-2 py-1 font-mono text-label-mono text-on-surface"
+										class="rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2 py-1 text-lm-label text-lm-text"
 										value={settings[key as 'ringsDashed' | 'radialsDashed' | 'gridDashed']
 											? 'dashed'
 											: 'solid'}
@@ -1751,31 +1730,31 @@
 						</div>
 						<div class="flex flex-wrap gap-4">
 							<label class="flex items-center gap-2">
-								<span class="font-mono text-label-mono text-on-surface-variant"
+								<span class="text-lm-label text-lm-text-muted"
 									>{$_('settings.view.overlayLines.ringsStep')}</span
 								>
 								<input
 									type="number"
 									min="1"
 									step="10"
-									class="w-20 rounded border border-outline-variant bg-surface-container-high px-2 py-1 font-mono text-label-mono text-on-surface"
+									class="w-20 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2 py-1 text-lm-label text-lm-text"
 									value={settings.ringsStepKm}
 									onchange={(e) =>
 										updateSettings({
 											ringsStepKm: Math.max(1, Number((e.currentTarget as HTMLInputElement).value))
 										})}
 								/>
-								<span class="font-mono text-label-mono text-on-surface-variant">km</span>
+								<span class="text-lm-label text-lm-text-muted">km</span>
 							</label>
 							<label class="flex items-center gap-2">
-								<span class="font-mono text-label-mono text-on-surface-variant"
+								<span class="text-lm-label text-lm-text-muted"
 									>{$_('settings.view.overlayLines.radialsStep')}</span
 								>
 								<input
 									type="number"
 									min="1"
 									step="5"
-									class="w-20 rounded border border-outline-variant bg-surface-container-high px-2 py-1 font-mono text-label-mono text-on-surface"
+									class="w-20 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2 py-1 text-lm-label text-lm-text"
 									value={settings.radialsStepDeg}
 									onchange={(e) =>
 										updateSettings({
@@ -1785,17 +1764,17 @@
 											)
 										})}
 								/>
-								<span class="font-mono text-label-mono text-on-surface-variant">°</span>
+								<span class="text-lm-label text-lm-text-muted">°</span>
 							</label>
 							<label class="flex items-center gap-2">
-								<span class="font-mono text-label-mono text-on-surface-variant"
+								<span class="text-lm-label text-lm-text-muted"
 									>{$_('settings.view.overlayLines.gridStepLat')}</span
 								>
 								<input
 									type="number"
 									min="0.01"
 									step="0.5"
-									class="w-20 rounded border border-outline-variant bg-surface-container-high px-2 py-1 font-mono text-label-mono text-on-surface"
+									class="w-20 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2 py-1 text-lm-label text-lm-text"
 									value={settings.gridStepLatDeg}
 									onchange={(e) =>
 										updateSettings({
@@ -1805,17 +1784,17 @@
 											)
 										})}
 								/>
-								<span class="font-mono text-label-mono text-on-surface-variant">°</span>
+								<span class="text-lm-label text-lm-text-muted">°</span>
 							</label>
 							<label class="flex items-center gap-2">
-								<span class="font-mono text-label-mono text-on-surface-variant"
+								<span class="text-lm-label text-lm-text-muted"
 									>{$_('settings.view.overlayLines.gridStepLon')}</span
 								>
 								<input
 									type="number"
 									min="0.01"
 									step="0.5"
-									class="w-20 rounded border border-outline-variant bg-surface-container-high px-2 py-1 font-mono text-label-mono text-on-surface"
+									class="w-20 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2 py-1 text-lm-label text-lm-text"
 									value={settings.gridStepLonDeg}
 									onchange={(e) =>
 										updateSettings({
@@ -1825,23 +1804,23 @@
 											)
 										})}
 								/>
-								<span class="font-mono text-label-mono text-on-surface-variant">°</span>
+								<span class="text-lm-label text-lm-text-muted">°</span>
 							</label>
 						</div>
 					</div>
 				</div>
 			{:else if settingsTab === 'idioma'}
 				<div class="space-y-3">
-					<h3 class="font-mono text-label-mono tracking-widest text-on-surface uppercase">
+					<h3 class="text-lm-caption tracking-[0.6px] text-lm-text-muted uppercase">
 						Idioma / Language
 					</h3>
 					<div class="flex gap-2">
 						{#each SUPPORTED_LOCALES as loc (loc)}
 							<button
-								class="flex items-center gap-2 rounded border px-4 py-2 font-mono text-label-mono transition-colors {$locale ===
+								class="flex items-center gap-2 rounded-lm-sm border px-4 py-2 text-lm-label transition-colors {$locale ===
 								loc
-									? 'border-primary-container bg-primary-container text-on-primary-container'
-									: 'border-outline-variant bg-surface-container-high text-on-surface-variant hover:border-primary-container'}"
+									? 'border-lm-accent bg-lm-accent-soft text-lm-accent'
+									: 'border-lm-border bg-lm-surface-muted text-lm-text-muted hover:bg-lm-surface-muted'}"
 								onclick={() => setLocale(loc)}
 							>
 								{LOCALE_NAMES[loc]}

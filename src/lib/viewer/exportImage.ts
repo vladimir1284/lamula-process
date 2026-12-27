@@ -1,3 +1,5 @@
+import { CHART_FONT } from './chartCanvas';
+import { tokenColor } from '$lib/theme/theme.svelte';
 import type Map from 'ol/Map';
 import type { Palette } from '$lib/palette/types';
 
@@ -129,7 +131,7 @@ export function composeSideBySide(
  * Paint the same color-ramp legend the on-screen bottom-right chip shows (see ScaleLegend.svelte)
  * directly onto the exported canvas -- the chip itself is a plain HTML overlay, not an OL layer,
  * so `exportMapToCanvas` (which only composites `.ol-layer` canvases) never picks it up on its
- * own. Reads the live `--color-*` custom properties instead of hardcoding hex so the drawn chip
+ * own. Reads the live `--lm-*` tokens instead of hardcoding hex so the drawn chip
  * matches whichever theme (light/dark) is active, same as the on-screen one.
  */
 export function drawScaleLegendOverlay(
@@ -139,12 +141,10 @@ export function drawScaleLegendOverlay(
 ): void {
 	const ctx = canvas.getContext('2d');
 	if (!ctx) return;
-	const root = getComputedStyle(document.documentElement);
-	const prop = (name: string, fallback: string) => root.getPropertyValue(name).trim() || fallback;
-	const bg = prop('--color-surface-container-high', '#272a2e');
-	const border = prop('--color-outline-variant', '#3b494b');
-	const text = prop('--color-on-surface', '#e1e2e7');
-	const textVariant = prop('--color-on-surface-variant', '#b9cacb');
+	const bg = tokenColor('surface');
+	const border = tokenColor('border');
+	const text = tokenColor('text');
+	const textVariant = tokenColor('text-muted');
 
 	const stops = palette.stops;
 	const pad = 8;
@@ -166,7 +166,7 @@ export function drawScaleLegendOverlay(
 	ctx.lineWidth = 1;
 	ctx.strokeRect(x + 0.5, y + 0.5, boxW - 1, boxH - 1);
 
-	ctx.font = '9px "JetBrains Mono", monospace';
+	ctx.font = `9px ${CHART_FONT}`;
 	ctx.textAlign = 'left';
 	ctx.textBaseline = 'top';
 	ctx.fillStyle = textVariant;

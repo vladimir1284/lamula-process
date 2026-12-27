@@ -170,40 +170,40 @@
 	}
 </script>
 
-<div class="flex flex-col gap-4 font-mono text-label-mono">
+<div class="flex flex-col gap-4 text-lm-label">
 	<section class="flex flex-col gap-2">
 		<div class="flex gap-2">
 			<button
-				class="rounded border px-2 py-1 text-[12px] transition-colors {source === 'us'
-					? 'border-primary-container bg-primary-container text-on-primary-container'
-					: 'border-outline-variant bg-surface-container-high text-on-surface hover:border-primary-container'}"
+				class="rounded-lm-sm border px-2 py-1 text-lm-label transition-colors {source === 'us'
+					? 'border-lm-accent bg-lm-accent-soft text-lm-accent'
+					: 'border-lm-border bg-lm-surface-muted text-lm-text hover:bg-lm-surface-muted'}"
 				onclick={() => selectSource('us')}
 			>
 				{$_('awsExplorer.sourceUs')}
 			</button>
 			<button
-				class="rounded border px-2 py-1 text-[12px] transition-colors {source === 'co'
-					? 'border-primary-container bg-primary-container text-on-primary-container'
-					: 'border-outline-variant bg-surface-container-high text-on-surface hover:border-primary-container'}"
+				class="rounded-lm-sm border px-2 py-1 text-lm-label transition-colors {source === 'co'
+					? 'border-lm-accent bg-lm-accent-soft text-lm-accent'
+					: 'border-lm-border bg-lm-surface-muted text-lm-text hover:bg-lm-surface-muted'}"
 				onclick={() => selectSource('co')}
 			>
 				{$_('awsExplorer.sourceCo')}
 			</button>
 		</div>
 
-		<p class="text-body-sm text-on-surface-variant">
+		<p class="text-lm-body-sm text-lm-text-muted">
 			{$_(source === 'us' ? 'awsExplorer.searchHint' : 'awsExplorer.searchHintCo')}
 		</p>
 		<div class="flex gap-2">
 			<input
 				type="text"
 				placeholder={$_('awsExplorer.zipPlaceholder')}
-				class="cyan-glow w-40 rounded border border-outline-variant bg-surface-container-high px-2 py-1 text-primary-container focus:ring-0"
+				class="w-40 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2 py-1 text-lm-text"
 				bind:value={zip}
 				onkeydown={(e) => e.key === 'Enter' && searchZip()}
 			/>
 			<button
-				class="rounded bg-primary-container px-3 py-1 text-on-primary-container transition-all hover:opacity-90 active:scale-95 disabled:opacity-50"
+				class="rounded-lm-sm bg-lm-primary px-3 py-1 text-lm-on-primary transition-all hover:opacity-90 active:scale-95 disabled:opacity-50"
 				disabled={geocodeStatus === 'loading' || !zip.trim()}
 				onclick={searchZip}
 			>
@@ -211,7 +211,7 @@
 			</button>
 		</div>
 		{#if geocodeStatus === 'not-found'}
-			<p class="flex items-center gap-1 text-[11px] text-dbz-heavy">
+			<p class="flex items-center gap-1 text-lm-caption text-lm-late">
 				<span class="material-symbols-outlined text-[14px]">warning</span>
 				{$_('awsExplorer.zipNotFound')}
 			</p>
@@ -222,10 +222,10 @@
 				{#each nearest as site (site.code)}
 					<li>
 						<button
-							class="rounded border px-2 py-1 text-[12px] transition-colors {selectedSite ===
+							class="rounded-lm-sm border px-2 py-1 text-lm-label transition-colors {selectedSite ===
 							site.code
-								? 'border-primary-container bg-primary-container text-on-primary-container'
-								: 'border-outline-variant bg-surface-container-high text-on-surface hover:border-primary-container'}"
+								? 'border-lm-accent bg-lm-accent-soft text-lm-accent'
+								: 'border-lm-border bg-lm-surface-muted text-lm-text hover:bg-lm-surface-muted'}"
 							onclick={() => selectSite(site.code)}
 						>
 							{site.code} · {toDisplayDistanceM(site.distanceKm * 1000, unitSystem).toFixed(0)}
@@ -247,45 +247,45 @@
 	</section>
 
 	{#if selectedSite}
-		<section class="flex flex-col gap-2 border-t border-outline-variant pt-3">
+		<section class="flex flex-col gap-2 border-t border-lm-border pt-3">
 			<label class="flex flex-col gap-1">
-				<span class="text-[11px] text-on-surface-variant"
+				<span class="text-lm-caption text-lm-text-muted"
 					>{$_('awsExplorer.dateForSite', { values: { site: selectedSite } })}</span
 				>
 				<input
 					type="date"
-					class="cyan-glow w-44 rounded border border-outline-variant bg-surface-container-high px-2 py-1 text-primary-container focus:ring-0"
+					class="w-44 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2 py-1 text-lm-text"
 					bind:value={dateStr}
 				/>
 			</label>
 
 			{#if scansStatus === 'loading'}
-				<p class="text-[11px] text-on-surface-variant">{$_('awsExplorer.loadingScans')}</p>
+				<p class="text-lm-caption text-lm-text-muted">{$_('awsExplorer.loadingScans')}</p>
 			{:else if scansStatus === 'error'}
-				<div class="text-[11px] text-dbz-heavy">
+				<div class="text-lm-caption text-lm-alert">
 					<p class="flex items-center gap-1">
 						<span class="material-symbols-outlined text-[14px]">warning</span>
 						{$_('awsExplorer.scansError')}
 					</p>
 					<details class="ml-[18px]">
-						<summary class="cursor-pointer text-dbz-heavy/80 hover:text-dbz-heavy">
+						<summary class="cursor-pointer text-lm-alert">
 							{$_('common.showTechnicalDetail')}
 						</summary>
-						<p class="mt-1 break-all text-dbz-heavy/80">{scansError}</p>
+						<p class="mt-1 break-all text-lm-alert">{scansError}</p>
 					</details>
 				</div>
 			{:else if scansStatus === 'ready' && scans.length === 0}
-				<p class="text-[11px] text-on-surface-variant">
+				<p class="text-lm-caption text-lm-text-muted">
 					{$_('awsExplorer.noScans', { values: { site: selectedSite } })}
 				</p>
 			{:else if scansStatus === 'ready'}
 				{#if source === 'co'}
-					<p class="text-[11px] text-on-surface-variant">{$_('awsExplorer.selectHintCo')}</p>
+					<p class="text-lm-caption text-lm-text-muted">{$_('awsExplorer.selectHintCo')}</p>
 				{/if}
 				<ul class="flex max-h-56 flex-col gap-1 overflow-y-auto">
 					{#each scans as scan (scan.key)}
 						<li
-							class="flex items-center justify-between gap-2 rounded border border-outline-variant bg-surface-container-high px-2 py-1"
+							class="flex items-center justify-between gap-2 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2 py-1"
 						>
 							<span class="flex items-center gap-2">
 								{#if source === 'co'}
@@ -295,14 +295,13 @@
 										onchange={() => toggleSelected(scan.key)}
 									/>
 								{/if}
-								<span class="text-on-surface">{scan.timestamp.toISOString().slice(11, 19)} UTC</span
-								>
+								<span class="text-lm-text">{scan.timestamp.toISOString().slice(11, 19)} UTC</span>
 							</span>
-							<span class="text-[11px] text-on-surface-variant"
+							<span class="text-lm-caption text-lm-text-muted"
 								>{(scan.sizeBytes / 1e6).toFixed(1)} MB</span
 							>
 							<button
-								class="flex items-center gap-1 rounded bg-primary-container px-2 py-0.5 text-[12px] text-on-primary-container transition-all hover:opacity-90 active:scale-95 disabled:opacity-50"
+								class="flex items-center gap-1 rounded-lm-sm bg-lm-primary px-2 py-0.5 text-lm-label text-lm-on-primary transition-all hover:opacity-90 active:scale-95 disabled:opacity-50"
 								disabled={loadingKey !== null}
 								onclick={() => loadScan(scan)}
 							>
@@ -313,7 +312,7 @@
 				</ul>
 				{#if source === 'co' && selectedKeys.size > 0}
 					<button
-						class="flex items-center justify-center gap-1 rounded bg-primary-container px-3 py-1.5 text-[12px] text-on-primary-container transition-all hover:opacity-90 active:scale-95 disabled:opacity-50"
+						class="flex items-center justify-center gap-1 rounded-lm-sm bg-lm-primary px-3 py-1.5 text-lm-label text-lm-on-primary transition-all hover:opacity-90 active:scale-95 disabled:opacity-50"
 						disabled={loadingKey !== null}
 						onclick={loadSelected}
 					>
@@ -325,16 +324,16 @@
 			{/if}
 
 			{#if loadError}
-				<div class="text-[11px] text-dbz-heavy">
+				<div class="text-lm-caption text-lm-alert">
 					<p class="flex items-center gap-1">
 						<span class="material-symbols-outlined text-[14px]">warning</span>
 						{$_('awsExplorer.loadError')}
 					</p>
 					<details class="ml-[18px]">
-						<summary class="cursor-pointer text-dbz-heavy/80 hover:text-dbz-heavy">
+						<summary class="cursor-pointer text-lm-alert">
 							{$_('common.showTechnicalDetail')}
 						</summary>
-						<p class="mt-1 break-all text-dbz-heavy/80">{loadError}</p>
+						<p class="mt-1 break-all text-lm-alert">{loadError}</p>
 					</details>
 				</div>
 			{/if}

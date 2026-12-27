@@ -42,11 +42,11 @@
 	}
 </script>
 
-<div class="flex flex-col gap-3 font-mono text-label-mono">
+<div class="flex flex-col gap-3 text-lm-label">
 	<label class="flex items-center gap-2">
-		<span class="w-16 text-[11px] text-on-surface-variant">{$_('scaleEditor.name')}</span>
+		<span class="w-16 text-lm-caption text-lm-text-muted">{$_('scaleEditor.name')}</span>
 		<input
-			class="cyan-glow flex-1 rounded border border-outline-variant bg-surface-container-high px-2 py-1 text-on-surface focus:ring-0"
+			class="flex-1 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2 py-1 text-lm-text"
 			value={palette.name}
 			oninput={(e) => commit(renamePalette(palette, e.currentTarget.value))}
 		/>
@@ -54,7 +54,7 @@
 
 	<table class="w-full border-collapse">
 		<thead>
-			<tr class="text-left text-[10px] tracking-widest text-on-surface-variant uppercase">
+			<tr class="text-left text-lm-caption tracking-[0.6px] text-lm-text-muted uppercase">
 				<th class="py-1 font-medium">{$_('scaleEditor.threshold')}</th>
 				<th class="font-medium">{$_('scaleEditor.color')}</th>
 				<th class="font-medium">{$_('scaleEditor.label')}</th>
@@ -67,7 +67,7 @@
 					<td class="py-0.5 pr-2">
 						<input
 							type="number"
-							class="w-16 rounded border border-outline-variant bg-surface-container-high px-1 py-0.5 text-primary-container focus:ring-0"
+							class="w-16 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-1 py-0.5 text-lm-text"
 							value={stop.value}
 							oninput={(e) =>
 								commit(updateStop(palette, i, { value: Number(e.currentTarget.value) }))}
@@ -76,7 +76,7 @@
 					<td class="pr-2">
 						<input
 							type="color"
-							class="h-7 w-8 cursor-pointer rounded border border-outline-variant bg-surface-container-high"
+							class="h-7 w-8 cursor-pointer rounded-lm-sm border border-lm-border bg-lm-surface-muted"
 							value={hex(stop.color)}
 							oninput={(e) =>
 								commit(updateStop(palette, i, { color: fromHex(e.currentTarget.value) }))}
@@ -84,14 +84,14 @@
 					</td>
 					<td class="pr-2">
 						<input
-							class="w-full rounded border border-outline-variant bg-surface-container-high px-1 py-0.5 text-on-surface focus:ring-0"
+							class="w-full rounded-lm-sm border border-lm-border bg-lm-surface-muted px-1 py-0.5 text-lm-text"
 							value={stop.caption}
 							oninput={(e) => commit(updateStop(palette, i, { caption: e.currentTarget.value }))}
 						/>
 					</td>
 					<td>
 						<button
-							class="rounded px-2 py-0.5 text-error hover:bg-error-container/20"
+							class="rounded-lm-sm px-2 py-0.5 text-lm-alert hover:bg-lm-alert-soft"
 							onclick={() => commit(removeStop(palette, i))}
 							aria-label={$_('scaleEditor.deleteStopAria')}>✕</button
 						>
@@ -103,13 +103,13 @@
 
 	<div class="flex gap-2">
 		<button
-			class="flex items-center gap-1 rounded border border-outline-variant bg-surface-container-high px-3 py-1 text-on-surface transition-colors hover:border-primary-container"
+			class="flex items-center gap-1 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-3 py-1 text-lm-text transition-colors hover:bg-lm-surface-muted"
 			onclick={() => commit(addStop(palette, newStop()))}
 			><span class="material-symbols-outlined text-[16px]">add</span>
 			{$_('scaleEditor.addPoint')}</button
 		>
 		<button
-			class="flex items-center gap-1 rounded bg-primary-container px-3 py-1 text-on-primary-container transition-all hover:opacity-90 active:scale-95"
+			class="flex items-center gap-1 rounded-lm-sm bg-lm-primary px-3 py-1 text-lm-on-primary transition-all hover:opacity-90 active:scale-95"
 			onclick={exportPal}
 			><span class="material-symbols-outlined text-[16px]">save</span>
 			{$_('scaleEditor.exportPal')}</button

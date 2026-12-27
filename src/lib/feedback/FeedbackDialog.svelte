@@ -67,20 +67,20 @@
 	maxWidthClass="max-w-xl"
 	onclose={() => store.closeDialog()}
 >
-	<div class="flex flex-col gap-3 font-mono text-label-mono">
-		<div class="flex gap-1 border-b border-outline-variant">
+	<div class="flex flex-col gap-3 text-lm-label">
+		<div class="flex gap-1 border-b border-lm-border">
 			{#each [['send', 'feedback.dialog.tabSend'], ['mine', 'feedback.dialog.tabMine']] as const as [tab, key] (tab)}
 				<button
 					type="button"
-					class="rounded-t px-3 py-1 text-[11px] uppercase transition-colors {store.dialogTab ===
-					tab
-						? 'bg-primary-container/15 text-primary-container'
-						: 'text-on-surface-variant hover:text-primary-container'}"
+					class="rounded-t px-3 py-1 text-lm-caption transition-colors {store.dialogTab === tab
+						? 'bg-lm-accent-soft text-lm-accent'
+						: 'text-lm-text-muted hover:text-lm-text'}"
 					onclick={() => selectTab(tab)}
 				>
 					{$_(key)}
 					{#if tab === 'mine' && store.unreadReplies > 0}
-						<span class="ml-1 inline-block h-1.5 w-1.5 rounded-full bg-error align-middle"></span>
+						<span class="ml-1 inline-block h-1.5 w-1.5 rounded-full bg-lm-alert-dot align-middle"
+						></span>
 					{/if}
 				</button>
 			{/each}
@@ -88,34 +88,34 @@
 
 		{#if store.dialogTab === 'send'}
 			{#if store.sendState === 'sent' || store.sendState === 'queued'}
-				<p class="flex items-center gap-2 text-body-sm text-primary-container">
+				<p class="flex items-center gap-2 text-lm-body-sm text-lm-text">
 					<span class="material-symbols-outlined text-[18px]">
 						{store.sendState === 'sent' ? 'check_circle' : 'schedule_send'}
 					</span>
 					{store.sendState === 'sent' ? $_('feedback.dialog.sent') : $_('feedback.dialog.queued')}
 				</p>
 				{#if store.queueDropped}
-					<p class="text-[11px] text-dbz-heavy">{$_('feedback.queue.dropped')}</p>
+					<p class="text-lm-caption text-lm-late">{$_('feedback.queue.dropped')}</p>
 				{/if}
-				<div class="flex justify-end border-t border-outline-variant pt-3">
+				<div class="flex justify-end border-t border-lm-border pt-3">
 					<button
 						type="button"
-						class="rounded border border-outline-variant bg-surface-container-high px-3 py-1 text-on-surface transition-colors hover:border-primary-container"
+						class="rounded-lm-sm border border-lm-border bg-lm-surface-muted px-3 py-1 text-lm-text transition-colors hover:bg-lm-surface-muted"
 						onclick={() => store.closeDialog()}
 					>
 						{$_('feedback.dialog.close')}
 					</button>
 				</div>
 			{:else}
-				<p class="text-body-sm text-on-surface-variant">{$_('feedback.dialog.intro')}</p>
+				<p class="text-lm-body-sm text-lm-text-muted">{$_('feedback.dialog.intro')}</p>
 
 				<form class="flex flex-col gap-3" onsubmit={onSubmit}>
 					<div class="flex flex-wrap gap-3">
 						<label class="flex flex-col gap-1">
-							<span class="text-[11px] text-on-surface-variant">{$_('feedback.form.role')}</span>
+							<span class="text-lm-caption text-lm-text-muted">{$_('feedback.form.role')}</span>
 							<select
 								bind:value={role}
-								class="cyan-glow w-48 rounded border border-outline-variant bg-surface-container-high px-2 py-1 text-primary-container focus:ring-0"
+								class="w-48 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2 py-1 text-lm-text"
 							>
 								<option value="">{$_('feedback.form.rolePlaceholder')}</option>
 								{#each FEEDBACK_ROLES as value (value)}
@@ -126,21 +126,21 @@
 
 						{#if role === 'otro'}
 							<label class="flex flex-col gap-1">
-								<span class="text-[11px] text-on-surface-variant"
+								<span class="text-lm-caption text-lm-text-muted"
 									>{$_('feedback.form.roleOther')}</span
 								>
 								<input
 									bind:value={roleOther}
-									class="cyan-glow w-48 rounded border border-outline-variant bg-surface-container-high px-2 py-1 text-primary-container focus:ring-0"
+									class="w-48 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2 py-1 text-lm-text"
 								/>
 							</label>
 						{/if}
 
 						<label class="flex flex-col gap-1">
-							<span class="text-[11px] text-on-surface-variant">{$_('feedback.form.kind')}</span>
+							<span class="text-lm-caption text-lm-text-muted">{$_('feedback.form.kind')}</span>
 							<select
 								bind:value={kind}
-								class="cyan-glow w-40 rounded border border-outline-variant bg-surface-container-high px-2 py-1 text-primary-container focus:ring-0"
+								class="w-40 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2 py-1 text-lm-text"
 							>
 								{#each FEEDBACK_KINDS as value (value)}
 									<option {value}>{$_(`feedback.kinds.${value}`)}</option>
@@ -149,10 +149,10 @@
 						</label>
 
 						<label class="flex flex-col gap-1">
-							<span class="text-[11px] text-on-surface-variant">{$_('feedback.form.rating')}</span>
+							<span class="text-lm-caption text-lm-text-muted">{$_('feedback.form.rating')}</span>
 							<select
 								bind:value={rating}
-								class="cyan-glow w-32 rounded border border-outline-variant bg-surface-container-high px-2 py-1 text-primary-container focus:ring-0"
+								class="w-32 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2 py-1 text-lm-text"
 							>
 								<option value={null}>{$_('feedback.form.ratingNone')}</option>
 								{#each [1, 2, 3, 4, 5] as value (value)}
@@ -163,64 +163,63 @@
 					</div>
 
 					<label class="flex flex-col gap-1">
-						<span class="text-[11px] text-on-surface-variant">{$_('feedback.form.message')}</span>
+						<span class="text-lm-caption text-lm-text-muted">{$_('feedback.form.message')}</span>
 						<textarea
 							bind:value={message}
 							rows="5"
 							maxlength={MAX_MESSAGE_LENGTH}
 							placeholder={$_('feedback.form.messagePlaceholder')}
-							class="cyan-glow w-full rounded border border-outline-variant bg-surface-container-high px-2 py-1 text-primary-container focus:ring-0"
+							class="w-full rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2 py-1 text-lm-text"
 						></textarea>
-						<span class="self-end text-[11px] text-on-surface-variant">
+						<span class="self-end text-lm-caption text-lm-text-muted">
 							{$_('feedback.form.charsLeft', { values: { count: charsLeft } })}
 						</span>
 					</label>
 
 					<details bind:open={contactOpen}>
-						<summary class="cursor-pointer text-[11px] text-on-surface-variant"
+						<summary class="cursor-pointer text-lm-caption text-lm-text-muted"
 							>{$_('feedback.dialog.contact')}</summary
 						>
 						<div class="mt-2 flex flex-wrap gap-3">
 							<label class="flex flex-col gap-1">
-								<span class="text-[11px] text-on-surface-variant"
+								<span class="text-lm-caption text-lm-text-muted"
 									>{$_('feedback.form.displayName')}</span
 								>
 								<input
 									bind:value={displayName}
-									class="cyan-glow w-40 rounded border border-outline-variant bg-surface-container-high px-2 py-1 text-primary-container focus:ring-0"
+									class="w-40 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2 py-1 text-lm-text"
 								/>
 							</label>
 							<label class="flex flex-col gap-1">
-								<span class="text-[11px] text-on-surface-variant">{$_('feedback.form.email')}</span>
+								<span class="text-lm-caption text-lm-text-muted">{$_('feedback.form.email')}</span>
 								<input
 									bind:value={email}
 									type="email"
-									class="cyan-glow w-52 rounded border border-outline-variant bg-surface-container-high px-2 py-1 text-primary-container focus:ring-0"
+									class="w-52 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2 py-1 text-lm-text"
 								/>
 							</label>
 							<label class="flex flex-col gap-1">
-								<span class="text-[11px] text-on-surface-variant"
+								<span class="text-lm-caption text-lm-text-muted"
 									>{$_('feedback.form.organization')}</span
 								>
 								<input
 									bind:value={organization}
-									class="cyan-glow w-40 rounded border border-outline-variant bg-surface-container-high px-2 py-1 text-primary-container focus:ring-0"
+									class="w-40 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2 py-1 text-lm-text"
 								/>
 							</label>
 							<label class="flex flex-col gap-1">
-								<span class="text-[11px] text-on-surface-variant"
-									>{$_('feedback.form.country')}</span
+								<span class="text-lm-caption text-lm-text-muted">{$_('feedback.form.country')}</span
 								>
 								<input
 									bind:value={country}
-									class="cyan-glow w-32 rounded border border-outline-variant bg-surface-container-high px-2 py-1 text-primary-container focus:ring-0"
+									class="w-32 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2 py-1 text-lm-text"
 								/>
 							</label>
 						</div>
 					</details>
 
 					{#if store.formErrors.length > 0}
-						<ul class="flex flex-col gap-1 text-[11px] text-dbz-heavy">
+						<ul class="flex flex-col gap-1 text-lm-caption text-lm-late">
 							{#each store.formErrors as key (key)}
 								<li>{$_(key)}</li>
 							{/each}
@@ -228,23 +227,23 @@
 					{/if}
 
 					{#if store.serverMessage}
-						<p class="text-[11px] text-dbz-heavy">
+						<p class="text-lm-caption text-lm-late">
 							{$_('feedback.errors.rejected', { values: { detail: store.serverMessage } })}
 						</p>
 					{/if}
 
 					{#if store.pending > 0}
-						<p class="text-[11px] text-on-surface-variant">
+						<p class="text-lm-caption text-lm-text-muted">
 							{$_('feedback.queue.pending', { values: { count: store.pending } })}
 						</p>
 					{/if}
 
-					<p class="text-[11px] text-on-surface-variant">{$_('feedback.dialog.privacy')}</p>
+					<p class="text-lm-caption text-lm-text-muted">{$_('feedback.dialog.privacy')}</p>
 
-					<div class="flex justify-end gap-2 border-t border-outline-variant pt-3">
+					<div class="flex justify-end gap-2 border-t border-lm-border pt-3">
 						<button
 							type="button"
-							class="rounded border border-outline-variant bg-surface-container-high px-3 py-1 text-on-surface transition-colors hover:border-primary-container"
+							class="rounded-lm-sm border border-lm-border bg-lm-surface-muted px-3 py-1 text-lm-text transition-colors hover:bg-lm-surface-muted"
 							onclick={() => store.closeDialog()}
 						>
 							{$_('feedback.dialog.close')}
@@ -252,7 +251,7 @@
 						<button
 							type="submit"
 							disabled={sending}
-							class="flex items-center gap-1 rounded bg-primary-container px-3 py-1 text-on-primary-container transition-all hover:opacity-90 active:scale-95 disabled:opacity-50"
+							class="flex items-center gap-1 rounded-lm-sm bg-lm-primary px-3 py-1 text-lm-on-primary transition-all hover:opacity-90 active:scale-95 disabled:opacity-50"
 						>
 							<span class="material-symbols-outlined text-[16px]">send</span>
 							{sending ? $_('feedback.dialog.sending') : $_('feedback.dialog.submit')}
@@ -262,41 +261,38 @@
 			{/if}
 		{:else}
 			{#if store.threadLoading}
-				<p class="text-body-sm text-on-surface-variant">{$_('feedback.thread.loading')}</p>
+				<p class="text-lm-body-sm text-lm-text-muted">{$_('feedback.thread.loading')}</p>
 			{:else if store.threadFailed}
-				<p class="text-body-sm text-dbz-heavy">{$_('feedback.thread.error')}</p>
+				<p class="text-lm-body-sm text-lm-late">{$_('feedback.thread.error')}</p>
 			{:else if store.thread.length === 0}
-				<p class="text-body-sm text-on-surface-variant">{$_('feedback.thread.empty')}</p>
+				<p class="text-lm-body-sm text-lm-text-muted">{$_('feedback.thread.empty')}</p>
 			{:else}
 				<ul class="flex flex-col gap-3">
 					{#each store.thread as item (item.id)}
-						<li class="rounded border border-outline-variant bg-surface-container-high p-3">
-							<div class="flex items-center justify-between gap-2 text-[11px]">
-								<span class="text-primary-container uppercase"
-									>{$_(`feedback.kinds.${item.kind}`)}</span
-								>
-								<span class="text-on-surface-variant"
-									>{$_(`feedback.thread.status.${item.status}`)}</span
+						<li class="rounded-lm-sm border border-lm-border bg-lm-surface-muted p-3">
+							<div class="flex items-center justify-between gap-2 text-lm-caption">
+								<span class="text-lm-text">{$_(`feedback.kinds.${item.kind}`)}</span>
+								<span class="text-lm-text-muted">{$_(`feedback.thread.status.${item.status}`)}</span
 								>
 							</div>
-							<p class="mt-1 text-body-sm whitespace-pre-wrap text-on-surface">{item.message}</p>
-							<p class="mt-1 text-[11px] text-on-surface-variant">
+							<p class="mt-1 text-lm-body-sm whitespace-pre-wrap text-lm-text">{item.message}</p>
+							<p class="mt-1 text-lm-caption text-lm-text-muted">
 								{$_('feedback.thread.sentAt', { values: { value: formatDate(item.createdAt) } })}
 							</p>
 
 							{#if item.replies.length > 0}
-								<div class="mt-2 border-t border-outline-variant pt-2">
-									<p class="text-[11px] text-on-surface-variant uppercase">
+								<div class="mt-2 border-t border-lm-border pt-2">
+									<p class="text-lm-caption text-lm-text-muted">
 										{$_('feedback.thread.replies')}
 									</p>
 									{#each item.replies as reply (reply.id)}
-										<p class="mt-1 text-body-sm whitespace-pre-wrap text-primary-container">
+										<p class="mt-1 text-lm-body-sm whitespace-pre-wrap text-lm-text">
 											{reply.body}
 										</p>
 									{/each}
 								</div>
 							{:else}
-								<p class="mt-2 text-[11px] text-on-surface-variant">
+								<p class="mt-2 text-lm-caption text-lm-text-muted">
 									{$_('feedback.thread.noReplies')}
 								</p>
 							{/if}

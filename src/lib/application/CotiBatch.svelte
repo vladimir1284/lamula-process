@@ -627,15 +627,15 @@
 {#if open}
 	<aside
 		aria-label={$_('coti.title')}
-		class="glass-panel fixed top-16 right-3 z-[900] max-h-[calc(100vh-5rem)] w-[min(27rem,95vw)] overflow-auto rounded-xl shadow-xl"
+		class="fixed top-16 right-3 z-[900] max-h-[calc(100vh-5rem)] w-[min(27rem,95vw)] overflow-auto rounded-lm-panel border border-lm-border bg-lm-surface shadow-lm-float"
 	>
 		<header
-			class="border-outline-variant bg-surface-container-high sticky top-0 z-10 flex items-center gap-1 border-b px-3 py-2"
+			class="sticky top-0 z-10 flex items-center gap-1 border-b border-lm-border bg-lm-surface px-3 py-2"
 		>
 			<img src="/coti.png" alt="" width="34" height="34" />
 			<div class="min-w-0 flex-1 leading-tight">
 				<strong>{settings ? $_('coti.settings') : 'Coti'}</strong>
-				<div class="text-on-surface-variant truncate text-xs">
+				<div class="truncate text-lm-label text-lm-text-muted">
 					{$_('coti.radarName')}{session ? ' · ' + $_('coti.recording') : ''}
 				</div>
 			</div>
@@ -665,7 +665,7 @@
 				><span class="material-symbols-outlined" aria-hidden="true">close</span></button
 			>
 		</header>
-		<div class="grid gap-3 p-4 text-sm">
+		<div class="grid gap-3 p-4 text-lm-body-sm">
 			{#if !accepted}
 				<h2 class="font-semibold">{$_('coti.termsTitle')}</h2>
 				<p>{$_('coti.termsScope')}</p>
@@ -690,13 +690,13 @@
 						bind:this={log}
 						class="grid max-h-[min(48vh,26rem)] content-start gap-2 overflow-y-auto"
 					>
-						{#if !messages.length}<p class="text-on-surface-variant py-3">
+						{#if !messages.length}<p class="py-3 text-lm-text-muted">
 								{$_('coti.greeting')}
 							</p>{/if}
 						{#each messages as message, i (message)}
 							{@const turn = message.turn}
 							<p
-								class="bg-surface-container-high max-w-[90%] rounded-lg px-3 py-2 break-words"
+								class="max-w-[90%] rounded-lm-md bg-lm-surface-muted px-3 py-2 break-words"
 								class:outgoing={message.user}
 							>
 								<span class="sr-only"
@@ -705,7 +705,7 @@
 							</p>
 							{#if turn && turn.session === session && (!messages[i + 1] || messages[i + 1].user) && (i < messages.length - 1 || !thinking)}
 								<div
-									class="flex flex-wrap items-center gap-2 text-xs"
+									class="flex flex-wrap items-center gap-2 text-lm-label"
 									role="group"
 									aria-label={$_('coti.rate')}
 								>
@@ -743,7 +743,7 @@
 
 					{#if thinking}<p role="status">{$_('coti.thinking')}</p>{/if}
 					{#if proposal}
-						<div class="rounded border p-3">
+						<div class="rounded-lm-sm border p-3">
 							<p>
 								{#if proposal.kind === 'ppi' && pinned}
 									{$_('coti.' + (proposal.target ?? 'first'))} · {pinned.site.code ||
@@ -788,7 +788,7 @@
 						</div>{/if}
 					{#if queued}
 						<div
-							class="bg-surface-container-high flex items-center gap-2 rounded-lg px-3 py-2 text-xs"
+							class="flex items-center gap-2 rounded-lm-md bg-lm-surface-muted px-3 py-2 text-lm-label"
 							role="status"
 						>
 							<div class="min-w-0 flex-1">
@@ -810,7 +810,7 @@
 					{/if}
 					{#if failure && messages.at(-1)?.text !== failure}<p role="alert">{failure}</p>{/if}
 					<form
-						class="composer border-outline-variant flex items-center gap-2 rounded-2xl border p-1"
+						class="composer flex items-center gap-2 rounded-lm-md border border-lm-border p-1"
 						onsubmit={(event) => {
 							event.preventDefault();
 							chat();
@@ -895,7 +895,7 @@
 					>
 						<label class="grid gap-1"
 							>{$_('coti.date')}<input
-								class="rounded border p-2"
+								class="rounded-lm-sm border p-2"
 								type="date"
 								required
 								bind:value={localDate}
@@ -904,7 +904,7 @@
 						>
 						<label class="grid gap-1"
 							>{$_('coti.time')}<input
-								class="rounded border p-2"
+								class="rounded-lm-sm border p-2"
 								type="time"
 								required
 								bind:value={from}
@@ -948,7 +948,7 @@
 			{/if}
 		</div>
 		{#if import.meta.env.DEV && accepted}
-			<details hidden={!settings} class="p-4 text-xs">
+			<details hidden={!settings} class="p-4 text-lm-label">
 				<summary class="cursor-pointer">{$_('coti.inspector')} ({traces.length})</summary>
 				<button
 					disabled={loadingSites || thinking || !!controller}
@@ -958,7 +958,7 @@
 					}}>{$_('coti.clear')}</button
 				>
 				<p>{lastInference}</p>
-				<ol class="max-h-40 overflow-auto font-mono">
+				<ol class="max-h-40 overflow-auto">
 					{#each traces as event (event.id)}
 						<li>#{event.id} · {event.tool} · {event.status} · {event.ms} ms</li>
 					{/each}
@@ -983,13 +983,13 @@
 	button {
 		cursor: pointer;
 		padding: 0.4rem 0.7rem;
-		border: 1px solid var(--color-outline-variant);
-		border-radius: 0.6rem;
+		border: 1px solid rgb(var(--lm-border));
+		border-radius: var(--lm-radius-sm);
 	}
 	button:hover:not(:disabled),
 	button[aria-pressed='true'] {
-		background: var(--color-surface-container-highest);
-		color: var(--color-primary);
+		background: rgb(var(--lm-surface-muted));
+		color: rgb(var(--lm-text));
 	}
 	button:disabled {
 		opacity: 0.48;
@@ -1017,15 +1017,20 @@
 	}
 	.outgoing {
 		justify-self: end;
-		background: var(--color-primary-container);
-		color: var(--color-on-primary-container);
+		background: rgb(var(--lm-accent-soft));
+		color: rgb(var(--lm-text));
 	}
 	.composer:focus-within {
-		border-color: var(--color-primary);
+		border-color: rgb(var(--lm-accent));
 	}
 	.send {
-		background: var(--color-primary);
-		color: var(--color-on-primary);
+		background: rgb(var(--lm-primary));
+		color: rgb(var(--lm-on-primary));
+	}
+	/* Outranks the generic button:hover, which would leave light text on a light fill. */
+	.send:hover:not(:disabled) {
+		background: rgb(var(--lm-primary) / 0.9);
+		color: rgb(var(--lm-on-primary));
 	}
 	.shortcuts button {
 		font-size: 0.8rem;

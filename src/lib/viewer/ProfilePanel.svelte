@@ -4,8 +4,10 @@
 		setupHiDPICanvas,
 		linearScale,
 		drawAxes,
+		themeAxisColors,
 		observeContainerSize
 	} from '$lib/viewer/chartCanvas';
+	import { theme, tokenColor } from '$lib/theme/theme.svelte';
 
 	interface Props {
 		profile: ProfileResult;
@@ -42,6 +44,7 @@
 	$effect(() => {
 		const el = canvas;
 		if (!el) return;
+		void theme.dark; // repaint on theme change
 		const { ctx } = setupHiDPICanvas(
 			el,
 			PAD.left + PLOT_W + PAD.right,
@@ -68,18 +71,19 @@
 		const yOf = (m: number) => yScale(m / 1000);
 
 		ctx.clearRect(0, 0, PAD.left + PLOT_W + PAD.right, PAD.top + PLOT_H + PAD.bottom);
-		ctx.fillStyle = '#0b0f14';
+		ctx.fillStyle = tokenColor('surface');
 		ctx.fillRect(0, 0, PAD.left + PLOT_W + PAD.right, PAD.top + PLOT_H + PAD.bottom);
 
 		drawAxes(ctx, { left: PAD.left, top: PAD.top, width: PLOT_W, height: PLOT_H }, xScale, yScale, {
 			xFormat: (v) => `${Math.round(v)}`,
 			yFormat: (v) => `${Math.round(v)}`,
 			xLabel: valueLabel,
-			yLabel: 'km'
+			yLabel: 'km',
+			colors: themeAxisColors()
 		});
 
 		// spline curve
-		ctx.strokeStyle = '#4ea1ff';
+		ctx.strokeStyle = tokenColor('accent');
 		ctx.beginPath();
 		for (let i = 0; i < heightsM.length; i++) {
 			const x = xOf(values[i]);
@@ -90,7 +94,7 @@
 		ctx.stroke();
 
 		// sample markers
-		ctx.fillStyle = '#ffd166';
+		ctx.fillStyle = tokenColor('text');
 		for (const s of samples) {
 			ctx.beginPath();
 			ctx.arc(xOf(s.value), yOf(s.heightM), 2.5, 0, Math.PI * 2);
