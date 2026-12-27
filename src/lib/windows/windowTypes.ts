@@ -35,6 +35,8 @@ export interface MapWindowPayload {
 	vilTopKm: number;
 	vilC1: number;
 	vilC2: number;
+	/** Null for no hail cap. */
+	vilMaxDbz: number | null;
 	zrA: number;
 	zrB: number;
 	baseMap: BaseMapId;
@@ -81,7 +83,8 @@ export interface AccumulateWindowPayload {
 	channelIndex: number;
 	bottomKm: number;
 	topKm: number;
-	intervalMin: number;
+	/** Longest time one observation represents, in minutes. Null or empty = derived from the data. */
+	intervalMin: number | null | undefined;
 	zrA: number;
 	zrB: number;
 	baseMap: BaseMapId;

@@ -1015,6 +1015,18 @@
 				bind:value={payload.vilC2}
 			/>
 		</label>
+		<label
+			class="flex h-7 items-center gap-1 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2"
+			title={$_('window.readout.vilMaxDbzTitle')}
+		>
+			<span class="text-lm-caption text-lm-text-muted">{$_('window.readout.vilMaxDbz')}</span>
+			<input
+				type="number"
+				step="1"
+				class="w-10 border-none bg-transparent p-0 text-lm-caption text-lm-text"
+				bind:value={payload.vilMaxDbz}
+			/>
+		</label>
 	{/if}
 
 	{#if payload.product === 'RAIN'}

@@ -6,7 +6,7 @@ export { computeTops } from './tops';
 export type { TopsOptions } from './tops';
 export { computeMaxs } from './maxs';
 export type { MaxsOptions, MaxsResult } from './maxs';
-export { computeVil, VIL_C1_DEFAULT, VIL_C2_DEFAULT } from './vil';
+export { computeVil, VIL_C1_DEFAULT, VIL_C2_DEFAULT, VIL_MAX_DBZ_DEFAULT } from './vil';
 export type { VilOptions } from './vil';
 export {
 	computeRainRate,
@@ -18,7 +18,7 @@ export {
 	KDP_B_DEFAULT
 } from './rainRate';
 export type { RainRateOptions } from './rainRate';
-export { computeAccumulate, DEFAULT_INTERVAL_MS } from './accumulate';
+export { computeAccumulate, computeAccumulateAsync, DEFAULT_INTERVAL_MS } from './accumulate';
 export type { AccumFrame, AccumulateOptions } from './accumulate';
 export { computeWind, windDirectionDeg, fitRingVad } from './wind';
 export type { WindOptions, WindResult } from './wind';

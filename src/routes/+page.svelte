@@ -58,6 +58,7 @@
 		windowStore,
 		WindowManager,
 		WINDOW_TYPE_ICON,
+		LAYOUT_VERSION,
 		saveLayout,
 		clearLayout,
 		exportLayout,
@@ -657,7 +658,7 @@
 
 	async function saveLayoutNow() {
 		await saveLayout({
-			version: 1,
+			version: LAYOUT_VERSION,
 			windows: $state.snapshot(windowStore.windows),
 			focusedId: windowStore.focusedId
 		});
@@ -672,7 +673,7 @@
 		const blob = new Blob(
 			[
 				exportLayout({
-					version: 1,
+					version: LAYOUT_VERSION,
 					windows: $state.snapshot(windowStore.windows),
 					focusedId: windowStore.focusedId
 				})

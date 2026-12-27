@@ -15,7 +15,8 @@ import type { AccumFrame, AccumulateOptions } from '$lib/products/accumulate';
 export interface AccumulatePayloadDeriveFields {
 	bottomKm: number;
 	topKm: number;
-	intervalMin: number;
+	/** Null (or an emptied number input) means automatic. */
+	intervalMin: number | null | undefined;
 	zrA: number;
 	zrB: number;
 }
@@ -46,6 +47,6 @@ export function deriveAccumulateOptionsFromPayload(
 		topM: payload.topKm * 1000,
 		zrA: payload.zrA,
 		zrB: payload.zrB,
-		intervalMs: payload.intervalMin * 60_000
+		intervalMs: payload.intervalMin ? payload.intervalMin * 60_000 : undefined
 	};
 }

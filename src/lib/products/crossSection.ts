@@ -284,11 +284,8 @@ function rasterizeCrossSectionMax(
 	// Each ray's azimuth projected onto (along, perp) directly -- `alongCoef`/`perpCoef` are sin/cos
 	// pre-assigned to whichever axis `alongIsX` says is "along" for THIS line, so the hot loop below
 	// never re-branches on it per ray. Precomputed once per scan, shared across every (height row,
-	// range bin) pair since azimuth doesn't depend on either. Scans whose ray count doesn't match
-	// the reference are skipped (same assumption `computeCappi` makes for CAPPI).
-	const refNumRays = metas[0].scan.numRays;
+	// range bin) pair since azimuth doesn't depend on either.
 	const rayGeom = metas.map(({ scan, azCentersDeg }) => {
-		if (scan.numRays !== refNumRays) return null;
 		const alongCoef = new Float64Array(scan.numRays);
 		const perpCoef = new Float64Array(scan.numRays);
 		for (let i = 0; i < scan.numRays; i++) {
@@ -338,7 +335,6 @@ function rasterizeCrossSectionMax(
 			const si = nearestScanByElev(metas, elev, pad);
 			if (si < 0) continue;
 			const geom = rayGeom[si];
-			if (!geom) continue;
 			const { scan } = metas[si];
 			const slant = Math.hypot(r, height);
 			const gate = Math.round((slant - scan.rangeToFirstGateM) / scan.gateLengthM);

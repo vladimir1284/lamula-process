@@ -24,13 +24,17 @@ const MOMENT_TAG_TO_TYPE: Partial<Record<string, MomentType>> = {
 
 interface OpenScan {
 	elevationNumber: number;
-	angleDeg: number;
+	elevationsDeg: number[];
 	rangeToFirstGateM: number;
 	gateLengthM: number;
 	numGates: number;
 	rayAnglesDeg: number[];
 	rows: Float32Array[];
 	flagRows: Uint8Array[];
+}
+
+function median(values: number[]): number {
+	return values.slice().sort((a, b) => a - b)[values.length >> 1];
 }
 
 export async function parseNexradL2(bytes: Uint8Array): Promise<Observation> {
@@ -65,7 +69,9 @@ export async function parseNexradL2(bytes: Uint8Array): Promise<Observation> {
 			const rayAngles = Float32Array.from(open.rayAnglesDeg);
 			const scan: Scan = {
 				id: open.elevationNumber,
-				angleDeg: open.angleDeg,
+				// The antenna is still settling on the first radials of a cut (0.82° recorded for a
+				// 0.48° sweep), so the sweep's angle is the median over all of them.
+				angleDeg: median(open.elevationsDeg),
 				rangeToFirstGateM: open.rangeToFirstGateM,
 				gateLengthM: open.gateLengthM,
 				numRays,
@@ -108,7 +114,7 @@ export async function parseNexradL2(bytes: Uint8Array): Promise<Observation> {
 			if (!open) {
 				open = {
 					elevationNumber: dhb.elevationNumber,
-					angleDeg: dhb.elevationAngleDeg,
+					elevationsDeg: [],
 					rangeToFirstGateM: block.rangeToFirstGateM,
 					gateLengthM: block.gateLengthM,
 					numGates: block.numGates,
@@ -125,6 +131,7 @@ export async function parseNexradL2(bytes: Uint8Array): Promise<Observation> {
 				);
 			}
 			open.rayAnglesDeg.push(dhb.azimuthAngleDeg);
+			open.elevationsDeg.push(dhb.elevationAngleDeg);
 			open.rows.push(block.values);
 			open.flagRows.push(block.flags);
 		}

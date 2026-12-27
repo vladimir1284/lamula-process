@@ -29,6 +29,7 @@ const OPTS: DeriveOptions = {
 	vilTopM: 15000,
 	vilC1: 0.00524,
 	vilC2: 0.57143,
+	vilMaxDbz: 56,
 	zrA: 300,
 	zrB: 1.4
 };
@@ -70,6 +71,7 @@ describe('deriveOptionsFromMapPayload', () => {
 		vilTopKm: 15,
 		vilC1: 0.00524,
 		vilC2: 0.57143,
+		vilMaxDbz: 56,
 		zrA: 300,
 		zrB: 1.4
 	};
@@ -86,6 +88,7 @@ describe('deriveOptionsFromMapPayload', () => {
 			vilTopM: 15000,
 			vilC1: 0.00524,
 			vilC2: 0.57143,
+			vilMaxDbz: 56,
 			zrA: 300,
 			zrB: 1.4
 		});

@@ -80,9 +80,15 @@ describe('computeTops', () => {
 		expect(getCell(bot.scan.cells, 0, 2).value).toBeCloseTo(min, 3);
 	});
 
-	it('skips scans whose ray count does not align', () => {
-		const a = makeScan({ numRays: 4, numGates: 3, angleDeg: 0, fill: () => 30 });
-		const b = makeScan({ numRays: 8, numGates: 3, angleDeg: 1, fill: () => 30 });
-		expect(computeTops([a, b], { minValue: 20, beamWidthDeg: BW }).skipped).toBe(1);
+	it('uses a high tilt with fewer rays than the low one', () => {
+		const low = makeScan({ numRays: 8, numGates: 3, angleDeg: 0, fill: () => 30 });
+		const high = makeScan({ numRays: 4, numGates: 3, angleDeg: 5, fill: () => 30 });
+		const both = computeTops([low, high], { minValue: 20, beamWidthDeg: BW });
+		const alone = computeTops([low], { minValue: 20, beamWidthDeg: BW });
+		expect(both.skipped).toBe(0);
+		for (let r = 0; r < 8; r++)
+			expect(getCell(both.scan.cells, r, 2).value).toBeGreaterThan(
+				getCell(alone.scan.cells, r, 2).value
+			);
 	});
 });

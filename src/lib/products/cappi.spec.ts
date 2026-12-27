@@ -44,10 +44,13 @@ describe('computeCappi', () => {
 				expect(getCell(cappi.cells, r, g).flag).toBe('no-data');
 	});
 
-	it('skips scans whose ray count does not align', () => {
-		const a = makeScan({ numRays: 4, numGates: 3, angleDeg: 0 });
-		const b = makeScan({ numRays: 8, numGates: 3, angleDeg: 1 });
-		const { skipped } = computeCappi([a, b], WIDE);
-		expect(skipped).toBe(1);
+	it('combines scans with different ray counts by azimuth', () => {
+		const a = makeScan({ numRays: 4, numGates: 3, angleDeg: 0, fill: (r) => r });
+		const b = makeScan({ numRays: 8, numGates: 3, angleDeg: 1, fill: (r) => r / 2 });
+		const { scan, skipped } = computeCappi([a, b], WIDE);
+		expect(skipped).toBe(0);
+		expect(scan.numRays).toBe(8);
+		// 90° is ray 1 of the coarse scan and ray 2 of the fine one: both hold 1.
+		expect(getCell(scan.cells, 2, 1).value).toBeCloseTo(1, 4);
 	});
 });

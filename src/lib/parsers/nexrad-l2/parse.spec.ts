@@ -51,7 +51,8 @@ describe('parseNexradL2 (real KMLB Archive II fixture)', () => {
 		const obs = await parseNexradL2(new Uint8Array(readFileSync(FIXTURE)));
 
 		const ref = channel(obs, 'dBZ').scans[0];
-		expect(ref.angleDeg).toBeCloseTo(0.2527, 3);
+		// Sweep median; the first radial alone reads 0.2527.
+		expect(ref.angleDeg).toBeCloseTo(0.48, 1);
 		expect(ref.numGates).toBe(1832);
 		expect(ref.rayStartAnglesDeg[0]).toBeCloseTo(243.218, 2);
 		const refStats = rayStats(ref, 0);

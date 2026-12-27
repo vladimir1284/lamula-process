@@ -208,11 +208,15 @@ ya extraído 1:1) y QA visual diferida a revisión manual. Solo target **web**.
 - **VIL** (`VIL.pas`/`VILScan.pas`): `VIL = C1·Σ(Z^C2·espesor_km)`, `Z=10^(dBZ/10)`,
   `C1=0.00524`, `C2=0.57143` (≈4/7), ambos configurables. Salida kg/m². Selección de capa por
   solape de haz con `[Bottom,Top]`, espesor de haz completo (no recortado).
+  **Desviación (2026-12-27):** integración entre centros de haz y tope de 56 dBZ. Ver
+  [validación](validacion-vil.md).
 - **Rain rate** (`RainTable.pas`): Z-R `R=(Z/A)^(1/B)` con `A=300, B=1.4` por defecto; KDP
   `R=A·K^B` con `40.7, 0.866` (sign-preserving). Config-driven. Salida mm/h.
 - **Accumulate** (`Accumulate.pas`/`ContributionScan.pas` + `TTimeSpan`): mm =
   Σ_obs( media_haces( Δt_horas · tasa_mm/h ) ), Δt cap a `Interval` (5 min por defecto) para no
   sobre-acumular en huecos; capa `[Bottom,Top]` como CAPPI.
+  **Desviación (2026-12-27):** el valor por defecto es automático. Ver
+  [validación](validacion-vil.md#acumulado).
 - **Wind VAD** (`WindGrid.pas` `WindOnCircularArc`): ajuste mínimos-cuadrados de
   `Vr(az) = Vx·cosθ·sin(az) + Vy·cosθ·cos(az)` sobre el arco de azimut → `(Vx,Vy)` → rapidez
   (`√(Vx²+Vy²)`) + dirección (`atan2`). Salida = 2 rejillas co-registradas (rapidez + dirección).
