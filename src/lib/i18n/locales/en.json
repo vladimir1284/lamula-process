@@ -376,7 +376,13 @@
 			"status": "STATUS",
 			"distanceAB": "DISTANCE (A→B)",
 			"nsPosition": "N-S",
-			"ewPosition": "E-W"
+			"ewPosition": "E-W",
+			"flags": {
+				"ok": "OK",
+				"no-data": "No data",
+				"below-threshold": "Below thresh.",
+				"range-folded": "Folded"
+			}
 		},
 		"scaleTitle": "Color scale",
 		"scaleAbbr": "SCL",

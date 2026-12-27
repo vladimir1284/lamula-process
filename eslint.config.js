@@ -34,6 +34,11 @@ export default defineConfig(
 		}
 	},
 	{
+		// CommonJS has no `import`.
+		files: ['**/*.cjs'],
+		rules: { '@typescript-eslint/no-require-imports': 'off' }
+	},
+	{
 		// Override or add rule settings here, such as:
 		// 'svelte/button-has-type': 'error'
 		rules: {}

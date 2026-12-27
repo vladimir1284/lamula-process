@@ -376,7 +376,13 @@
 			"status": "ESTADO",
 			"distanceAB": "DISTANCIA (A→B)",
 			"nsPosition": "N-S",
-			"ewPosition": "E-O"
+			"ewPosition": "E-O",
+			"flags": {
+				"ok": "OK",
+				"no-data": "Sin dato",
+				"below-threshold": "Bajo umbral",
+				"range-folded": "Plegado"
+			}
 		},
 		"scaleTitle": "Escala de colores",
 		"scaleAbbr": "ESC",

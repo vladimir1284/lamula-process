@@ -64,7 +64,7 @@ export interface AppSettings {
 export const DEFAULT_SETTINGS: AppSettings = {
 	unitSystem: 'metric',
 	baseMap: 'carto-dark',
-	themeMode: 'dark',
+	themeMode: 'system',
 	showRings: true,
 	showRadials: false,
 	showLatLonGrid: false,

@@ -91,13 +91,13 @@
 		{#if windowStore.snapGuides}
 			{#each windowStore.snapGuides.vertical as vx (vx)}
 				<div
-					class="pointer-events-none absolute top-0 bottom-0 z-50 w-px bg-primary-container/70"
+					class="pointer-events-none absolute top-0 bottom-0 z-50 w-px bg-lm-accent/70"
 					style="left:{vx}px"
 				></div>
 			{/each}
 			{#each windowStore.snapGuides.horizontal as hy (hy)}
 				<div
-					class="pointer-events-none absolute right-0 left-0 z-50 h-px bg-primary-container/70"
+					class="pointer-events-none absolute right-0 left-0 z-50 h-px bg-lm-accent/70"
 					style="top:{hy}px"
 				></div>
 			{/each}

@@ -61,10 +61,9 @@
 	{#each menus as menu (menu.label)}
 		<div class="relative">
 			<button
-				class="rounded px-3 py-1.5 font-mono text-label-mono uppercase transition-colors {openMenu ===
-				menu.label
-					? 'bg-surface-container-high text-primary-container'
-					: 'text-on-surface hover:bg-surface-container-high'}"
+				class="rounded-lm-sm px-3 py-1.5 text-lm-label transition-colors {openMenu === menu.label
+					? 'bg-lm-surface-muted text-lm-text'
+					: 'text-lm-text hover:bg-lm-surface-muted'}"
 				aria-haspopup="true"
 				aria-expanded={openMenu === menu.label}
 				onclick={() => toggleMenu(menu.label)}
@@ -74,16 +73,16 @@
 			{#if openMenu === menu.label}
 				<ul
 					role="menu"
-					class="absolute top-full left-0 z-[9999] mt-1 min-w-60 rounded border border-outline-variant bg-surface-container-high py-1 shadow-lg"
+					class="absolute top-full left-0 z-[9999] mt-1 min-w-60 rounded-lm-md border border-lm-border bg-lm-surface py-1 shadow-lm-float"
 				>
 					{#each menu.items as item, i (item.separator ? `sep-${i}` : item.label)}
 						{#if item.separator}
-							<li class="my-1 border-t border-outline-variant" aria-hidden="true"></li>
+							<li class="my-1 border-t border-lm-border" aria-hidden="true"></li>
 						{:else}
 							<li class="relative">
 								{#if item.submenu}
 									<button
-										class="flex w-full items-center gap-2 px-3 py-2 text-left font-mono text-label-mono text-on-surface transition-colors hover:bg-surface-variant/20 disabled:opacity-50"
+										class="flex w-full items-center gap-2 px-3 py-2 text-left text-lm-label text-lm-text transition-colors hover:bg-lm-surface-muted disabled:opacity-50"
 										disabled={item.disabled}
 										onclick={() => (openSubmenu = openSubmenu === item.label ? null : item.label)}
 									>
@@ -96,12 +95,12 @@
 									{#if openSubmenu === item.label}
 										<ul
 											role="menu"
-											class="absolute top-0 left-full ml-1 min-w-60 rounded border border-outline-variant bg-surface-container-high py-1 shadow-lg"
+											class="absolute top-0 left-full ml-1 min-w-60 rounded-lm-md border border-lm-border bg-lm-surface py-1 shadow-lm-float"
 										>
 											{#each item.submenu as sub (sub.label)}
 												<li>
 													<button
-														class="flex w-full items-center gap-2 px-3 py-2 text-left font-mono text-label-mono text-on-surface transition-colors hover:bg-surface-variant/20 disabled:opacity-50"
+														class="flex w-full items-center gap-2 px-3 py-2 text-left text-lm-label text-lm-text transition-colors hover:bg-lm-surface-muted disabled:opacity-50"
 														disabled={sub.disabled}
 														onclick={() => pick(sub)}
 													>
@@ -116,7 +115,7 @@
 									{/if}
 								{:else}
 									<button
-										class="flex w-full items-center gap-2 px-3 py-2 text-left font-mono text-label-mono text-on-surface transition-colors hover:bg-surface-variant/20 disabled:opacity-50"
+										class="flex w-full items-center gap-2 px-3 py-2 text-left text-lm-label text-lm-text transition-colors hover:bg-lm-surface-muted disabled:opacity-50"
 										disabled={item.disabled}
 										onclick={() => pick(item)}
 									>
@@ -125,7 +124,7 @@
 										{/if}
 										<span class="flex-1">{item.label}</span>
 										{#if item.checked}
-											<span class="material-symbols-outlined text-[16px] text-primary-container"
+											<span class="material-symbols-outlined text-[16px] text-lm-text-muted"
 												>check</span
 											>
 										{/if}

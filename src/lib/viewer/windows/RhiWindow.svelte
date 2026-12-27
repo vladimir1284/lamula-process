@@ -25,6 +25,8 @@
 		type RhiWindowPayload,
 		type MapWindowPayload
 	} from '$lib/windows';
+	import { measuredValue } from '$lib/viewer/readout';
+	import ReadoutBar, { type ReadoutItem } from '$lib/viewer/ReadoutBar.svelte';
 	import { _ } from '$lib/i18n';
 
 	interface Props {
@@ -98,25 +100,46 @@
 		}
 		downloadCanvasAsPng(flattenOnBlack(canvas), filename);
 	}
+
+	let value = $derived(measuredValue(readout));
+	let readoutItems = $derived<ReadoutItem[]>(
+		readout
+			? [
+					{ label: $_('window.readout.range'), value: formatDistanceM(readout.rangeM, unitSystem) },
+					{
+						label: $_('window.readout.altitude'),
+						value: formatAltitudeM(readout.heightM, unitSystem)
+					},
+					{
+						label: $_('window.readout.value'),
+						value:
+							value === null
+								? '—'
+								: formatReading(value, momentUnit(sourceChannel?.moment ?? 'dBZ'), unitSystem),
+						strong: true
+					}
+				]
+			: []
+	);
 </script>
 
 <div class="flex h-full flex-col">
 	<div
-		class="flex flex-wrap items-center gap-2 border-b border-outline-variant bg-surface-container-high px-2 py-1.5"
+		class="flex flex-wrap items-center gap-2 border-b border-lm-border bg-lm-surface px-2 py-1.5"
 		style:display={isPanelHidden(win, 'tools') ? 'none' : null}
 	>
-		<span class="font-mono text-[10px] tracking-widest text-on-surface-variant uppercase">RHI</span>
+		<span class="text-lm-caption tracking-[0.6px] text-lm-text-muted uppercase">RHI</span>
 		{#if sourceClosed}
-			<span class="rounded bg-dbz-heavy/20 px-2 py-0.5 font-mono text-[10px] text-dbz-heavy">
+			<span
+				class="rounded-lm-sm bg-lm-late-soft px-2 py-0.5 text-lm-label font-semibold text-lm-text"
+			>
 				{$_('window.sourceClosedFrozen')}
 			</span>
 		{/if}
 		<label
-			class="flex h-7 items-center gap-2 rounded border border-outline-variant bg-surface-container-lowest px-2"
+			class="flex h-7 items-center gap-2 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2"
 		>
-			<span class="font-mono text-[9px] text-on-surface-variant"
-				>{$_('window.readout.azimuth')}</span
-			>
+			<span class="text-lm-caption text-lm-text-muted">{$_('window.readout.azimuth')}</span>
 			<input
 				type="range"
 				min="0"
@@ -131,29 +154,29 @@
 				min="0"
 				max="359"
 				step="1"
-				class="w-12 border-none bg-transparent p-0 font-mono text-[11px] text-primary-container focus:ring-0"
+				class="w-12 border-none bg-transparent p-0 text-lm-caption text-lm-text"
 				disabled={sourceClosed}
 				bind:value={payload.azimuthDeg}
 			/>
-			<span class="font-mono text-[9px] text-on-surface-variant">°</span>
+			<span class="text-lm-caption text-lm-text-muted">°</span>
 		</label>
 		<label
-			class="flex h-7 items-center gap-1 rounded border border-outline-variant bg-surface-container-lowest px-2"
+			class="flex h-7 items-center gap-1 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2"
 		>
-			<span class="font-mono text-[9px] text-on-surface-variant">{$_('window.maxAltitude')}</span>
+			<span class="text-lm-caption text-lm-text-muted">{$_('window.maxAltitude')}</span>
 			<input
 				type="number"
 				step="1"
-				class="w-10 border-none bg-transparent p-0 font-mono text-[11px] text-primary-container focus:ring-0"
+				class="w-10 border-none bg-transparent p-0 text-lm-caption text-lm-text"
 				bind:value={payload.maxHeightKm}
 			/>
-			<span class="font-mono text-[9px] text-on-surface-variant">km</span>
+			<span class="text-lm-caption text-lm-text-muted">km</span>
 		</label>
 		<label
-			class="flex h-7 items-center gap-1 font-mono text-[10px] text-on-surface-variant"
+			class="flex h-7 items-center gap-1 text-lm-caption text-lm-text-muted"
 			title={$_('window.smoothTitle')}
 		>
-			<input type="checkbox" bind:checked={payload.smooth} class="accent-primary-container" />
+			<input type="checkbox" bind:checked={payload.smooth} class="accent-lm-accent" />
 			{$_('window.smoothAbbr')}
 		</label>
 		<ZoomControl {zoom} onZoom={(z) => (zoom = z)} />
@@ -162,7 +185,7 @@
 		</div>
 		<button
 			type="button"
-			class="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:border-primary-container hover:text-primary-container"
+			class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lm-sm border border-lm-border bg-lm-surface text-lm-text-muted hover:bg-lm-surface-muted hover:text-lm-text"
 			onclick={() => onEditScale(sourceChannel?.moment ?? 'dBZ')}
 			aria-label={$_('window.editScale')}
 			title={$_('window.editScale')}
@@ -172,7 +195,7 @@
 		<div class="relative">
 			<button
 				type="button"
-				class="flex h-7 w-7 items-center justify-center rounded border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:border-primary-container hover:text-primary-container"
+				class="flex h-7 w-7 items-center justify-center rounded-lm-sm border border-lm-border bg-lm-surface text-lm-text-muted hover:bg-lm-surface-muted hover:text-lm-text"
 				onclick={() => (showExportMenu = !showExportMenu)}
 				aria-haspopup="true"
 				aria-expanded={showExportMenu}
@@ -184,11 +207,11 @@
 			{#if showExportMenu}
 				<ul
 					role="menu"
-					class="absolute top-full right-0 z-50 mt-1 min-w-44 rounded border border-outline-variant bg-surface-container-high py-1 shadow-lg"
+					class="absolute top-full right-0 z-50 mt-1 min-w-44 rounded-lm-md border border-lm-border bg-lm-surface py-1 shadow-lm-float"
 				>
 					<li>
 						<button
-							class="flex w-full items-center gap-2 px-3 py-2 text-left font-mono text-[11px] text-on-surface hover:bg-surface-variant/20"
+							class="flex w-full items-center gap-2 px-3 py-2 text-left text-lm-caption text-lm-text hover:bg-lm-surface-muted"
 							onclick={() => {
 								showExportMenu = false;
 								exportCurrentImage('both');
@@ -200,7 +223,7 @@
 					</li>
 					<li>
 						<button
-							class="flex w-full items-center gap-2 px-3 py-2 text-left font-mono text-[11px] text-on-surface hover:bg-surface-variant/20"
+							class="flex w-full items-center gap-2 px-3 py-2 text-left text-lm-caption text-lm-text hover:bg-lm-surface-muted"
 							onclick={() => {
 								showExportMenu = false;
 								exportCurrentImage('product');
@@ -215,7 +238,7 @@
 		</div>
 	</div>
 
-	<div class="flex min-h-0 flex-1 flex-col bg-surface-container-lowest">
+	<div class="flex min-h-0 flex-1 flex-col bg-lm-canvas">
 		{#if rhiScan}
 			<RhiPanel
 				bind:this={rhiPanelRef}
@@ -231,38 +254,11 @@
 				onreadout={(r) => (readout = r)}
 			/>
 		{:else}
-			<p class="px-4 text-center font-mono text-[10px] text-on-surface-variant">
+			<p class="px-4 text-center text-lm-caption text-lm-text-muted">
 				{$_('window.emptyRhi')}
 			</p>
 		{/if}
 	</div>
 
-	<div
-		class="grid grid-cols-3 gap-px border-t border-outline-variant bg-surface-container-low font-mono"
-	>
-		{#if readout}
-			<div class="bg-surface-container-low p-2">
-				<p class="text-label-caps text-on-surface-variant">{$_('window.readout.range')}</p>
-				<p class="text-[11px] text-on-surface">{formatDistanceM(readout.rangeM, unitSystem)}</p>
-			</div>
-			<div class="bg-surface-container-low p-2">
-				<p class="text-label-caps text-on-surface-variant">{$_('window.readout.altitude')}</p>
-				<p class="text-[11px] text-on-surface">{formatAltitudeM(readout.heightM, unitSystem)}</p>
-			</div>
-			<div class="bg-surface-container-low p-2">
-				<p class="text-label-caps text-on-surface-variant">{$_('window.readout.value')}</p>
-				<p class="text-[11px] text-dbz-heavy">
-					{readout.value === null
-						? '—'
-						: formatReading(readout.value, momentUnit(sourceChannel?.moment ?? 'dBZ'), unitSystem)}
-				</p>
-			</div>
-		{:else}
-			<div class="col-span-3 bg-surface-container-low p-2">
-				<p class="text-[11px] text-on-surface-variant">
-					{$_('window.hoverHintRhi')}
-				</p>
-			</div>
-		{/if}
-	</div>
+	<ReadoutBar items={readoutItems} hint={$_('window.hoverHintRhi')} />
 </div>

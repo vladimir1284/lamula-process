@@ -54,6 +54,8 @@
 		defaultStatsPayload,
 		paletteKeyForGroundProduct
 	} from '$lib/windows/productCatalog';
+	import { measuredValue } from '$lib/viewer/readout';
+	import ReadoutBar, { type ReadoutItem } from '$lib/viewer/ReadoutBar.svelte';
 	import { _ } from '$lib/i18n';
 
 	interface Props {
@@ -129,10 +131,7 @@
 	// not the rail) instead of nested inside the rail's own box -- the rail needs
 	// `overflow-y-auto` to scroll a tall control list, and setting overflow on one axis forces the
 	// other axis to clip too (CSS spec), so a popover meant to hang off the rail's LEFT edge was
-	// silently clipped there. `wrapperEl` also can't be `position:fixed`'s viewport-relative
-	// escape hatch either: Window.svelte's own outer chrome is `.glass-panel`
-	// (`backdrop-filter: blur(...)`) + `overflow-hidden`, and a `backdrop-filter` ancestor becomes
-	// the containing block for `position:fixed` descendants too, re-clipping them right back.
+	// silently clipped there.
 	let openRailGroup = $state<string | null>(null);
 	let popoverAnchor = $state<{ top: number; right: number } | null>(null);
 	let railEl: HTMLDivElement | undefined = $state();
@@ -608,6 +607,32 @@
 		if (payload.showScale) drawScaleLegendOverlay(canvas, palette, ground?.unit);
 		downloadCanvasAsPng(canvas, filename);
 	}
+
+	let value = $derived(measuredValue(readout));
+	let readoutItems = $derived<ReadoutItem[]>(
+		stormHover
+			? hoverLines(stormHover).map(([label, value]) => ({ label, value }))
+			: readout
+				? [
+						{ label: $_('window.readout.lat'), value: `${fmt(readout.lat, 4)}°` },
+						{ label: $_('window.readout.lon'), value: `${fmt(readout.lon, 4)}°` },
+						{ label: $_('window.readout.azimuth'), value: `${fmt(readout.azimuthDeg)}°` },
+						{
+							label: $_('window.readout.range'),
+							value: formatDistanceM(readout.rangeM, unitSystem)
+						},
+						{
+							label: $_('window.readout.value'),
+							value: value === null ? '—' : formatReading(value, ground?.unit ?? '', unitSystem),
+							strong: true
+						},
+						{
+							label: $_('window.readout.status'),
+							value: readout.flag ? $_(`window.readout.flags.${readout.flag}`) : '—'
+						}
+					]
+				: []
+	);
 </script>
 
 <svelte:window onclick={handleRailWindowClick} />
@@ -628,7 +653,7 @@
 					: 0}px; grid-template-rows: {payload.showCutPanels ? 160 : 0}px 1fr;"
 			>
 				{#if payload.showCutPanels && channel && channel.scans.length > 0 && cutLineEW}
-					<div class="col-start-1 row-start-1 min-h-0 min-w-0 border-b border-outline-variant">
+					<div class="col-start-1 row-start-1 min-h-0 min-w-0 border-b border-lm-border">
 						<CrossSectionPanel
 							scans={channel.scans}
 							{palette}
@@ -644,7 +669,7 @@
 							interactive={false}
 						/>
 					</div>
-					<div class="col-start-2 row-start-1 border-b border-l border-outline-variant"></div>
+					<div class="col-start-2 row-start-1 border-b border-l border-lm-border"></div>
 				{/if}
 				<div
 					class="relative col-start-1 row-start-2 min-h-0 min-w-0 overflow-hidden"
@@ -654,27 +679,29 @@
 						<div class="absolute top-2 left-2 z-20"><WindowNotices {notices} /></div>
 					{/if}
 					{#if !observation}
-						<div class="flex h-full flex-col items-center justify-center gap-3 px-4 text-center">
-							<span class="material-symbols-outlined text-[32px] text-on-surface-variant"
+						<div
+							class="flex h-full flex-col items-center justify-center gap-3 bg-lm-surface px-4 text-center"
+						>
+							<span class="material-symbols-outlined text-[32px] text-lm-text-muted"
 								>upload_file</span
 							>
-							<p class="max-w-xs text-body-sm text-on-surface-variant">
+							<p class="max-w-xs text-lm-body-sm text-lm-text-muted">
 								{$_('window.noObservationMap')}
 							</p>
 						</div>
 					{:else if !site}
-						<div class="flex h-full flex-col items-center justify-center gap-3 px-4 text-center">
-							<span class="material-symbols-outlined text-[32px] text-dbz-heavy"
-								>wrong_location</span
-							>
-							<p class="max-w-xs text-body-sm text-on-surface-variant">
+						<div
+							class="flex h-full flex-col items-center justify-center gap-3 bg-lm-surface px-4 text-center"
+						>
+							<span class="material-symbols-outlined text-[32px] text-lm-late">wrong_location</span>
+							<p class="max-w-xs text-lm-body-sm text-lm-text-muted">
 								{$_('window.noSitePosition')}
-								<span class="text-on-surface">{productTitle}</span>.
+								<span class="text-lm-text">{productTitle}</span>.
 							</p>
 							<div class="flex gap-2">
 								{#if !knownSitesLoaded}
 									<button
-										class="flex h-9 items-center gap-2 rounded bg-primary-container px-3 font-mono text-[11px] text-on-primary-container transition-all hover:opacity-90 active:scale-95"
+										class="flex h-9 items-center gap-2 rounded-lm-sm bg-lm-primary px-3 text-lm-caption text-lm-on-primary transition-all hover:opacity-90 active:scale-95"
 										onclick={onLoadKnownSites}
 									>
 										<span class="material-symbols-outlined text-[16px]">public</span>
@@ -683,10 +710,10 @@
 								{/if}
 								<button
 									class={[
-										'flex h-9 items-center gap-2 rounded px-3 font-mono text-[11px] transition-all active:scale-95',
+										'flex h-9 items-center gap-2 rounded-lm-sm px-3 text-lm-caption transition-all active:scale-95',
 										knownSitesLoaded
-											? 'bg-primary-container text-on-primary-container hover:opacity-90'
-											: 'border border-outline-variant text-on-surface hover:border-primary-container'
+											? 'bg-lm-primary text-lm-on-primary hover:opacity-90'
+											: 'border border-lm-border text-lm-text hover:bg-lm-surface-muted'
 									]}
 									onclick={onOpenLocationEditor}
 								>
@@ -755,12 +782,12 @@
 							default. -->
 						{#if payload.showScale}
 							<div
-								class="absolute right-2 bottom-2 z-10 flex items-center gap-2 rounded border border-outline-variant bg-surface-container-high/90 px-2 py-1 backdrop-blur-sm"
+								class="absolute right-2 bottom-2 z-10 flex items-center gap-2 rounded-lm-sm border border-lm-border bg-lm-surface/90 px-2 py-1 backdrop-blur-sm"
 							>
 								<ScaleLegend {palette} unit={ground?.unit} />
 								<button
 									type="button"
-									class="flex h-5 w-5 shrink-0 items-center justify-center rounded text-on-surface-variant hover:text-primary-container"
+									class="flex h-5 w-5 shrink-0 items-center justify-center rounded-lm-sm text-lm-text-muted hover:text-lm-text"
 									onclick={() => onEditScale(paletteKey)}
 									aria-label={$_('window.editScale')}
 									title={$_('window.editScale')}
@@ -773,7 +800,7 @@
 				</div>
 
 				{#if payload.showCutPanels && channel && channel.scans.length > 0 && cutLineNS}
-					<div class="col-start-2 row-start-2 min-h-0 min-w-0 border-l border-outline-variant">
+					<div class="col-start-2 row-start-2 min-h-0 min-w-0 border-l border-lm-border">
 						<CrossSectionPanel
 							scans={channel.scans}
 							{palette}
@@ -793,56 +820,13 @@
 				{/if}
 			</div>
 
-			<!-- Readout bar. -->
-			<div
-				style:display={isPanelHidden(win, 'readout') ? 'none' : null}
-				class="grid grid-cols-3 gap-px border-t border-outline-variant bg-surface-container-low font-mono sm:grid-cols-6"
-			>
-				{#if stormHover}
-					{#each hoverLines(stormHover) as [label, value] (label)}
-						<div class="bg-surface-container-low p-2">
-							<p class="text-label-caps text-on-surface-variant">{label}</p>
-							<p class="text-[11px] text-on-surface">{value}</p>
-						</div>
-					{/each}
-				{:else if readout}
-					<div class="bg-surface-container-low p-2">
-						<p class="text-label-caps text-on-surface-variant">{$_('window.readout.lat')}</p>
-						<p class="text-[11px] text-on-surface">{fmt(readout.lat, 4)}°</p>
-					</div>
-					<div class="bg-surface-container-low p-2">
-						<p class="text-label-caps text-on-surface-variant">{$_('window.readout.lon')}</p>
-						<p class="text-[11px] text-on-surface">{fmt(readout.lon, 4)}°</p>
-					</div>
-					<div class="bg-surface-container-low p-2">
-						<p class="text-label-caps text-on-surface-variant">{$_('window.readout.azimuth')}</p>
-						<p class="text-[11px] text-primary-container">{fmt(readout.azimuthDeg)}°</p>
-					</div>
-					<div class="bg-surface-container-low p-2">
-						<p class="text-label-caps text-on-surface-variant">{$_('window.readout.range')}</p>
-						<p class="text-[11px] text-on-surface">{formatDistanceM(readout.rangeM, unitSystem)}</p>
-					</div>
-					<div class="bg-surface-container-low p-2">
-						<p class="text-label-caps text-on-surface-variant">{$_('window.readout.value')}</p>
-						<p class="text-[11px] text-dbz-heavy">
-							{readout.value === null
-								? '—'
-								: formatReading(readout.value, ground?.unit ?? '', unitSystem)}
-						</p>
-					</div>
-					<div class="bg-surface-container-low p-2">
-						<p class="text-label-caps text-on-surface-variant">{$_('window.readout.status')}</p>
-						<p class="text-[11px] text-on-surface">
-							{readout.flag && readout.flag !== 'ok' ? readout.flag : 'ok'}
-						</p>
-					</div>
-				{:else}
-					<div class="col-span-3 bg-surface-container-low p-2 sm:col-span-6">
-						<p class="text-[11px] text-on-surface-variant">
-							{$_('window.hoverHintMap')}
-						</p>
-					</div>
-				{/if}
+			<div style:display={isPanelHidden(win, 'readout') ? 'none' : null} class="shrink-0">
+				<ReadoutBar
+					items={readoutItems}
+					hint={$_('window.hoverHintMap')}
+					wrapNarrow
+					fitContent={!!stormHover}
+				/>
 			</div>
 		</div>
 
@@ -854,13 +838,13 @@
 		<div
 			bind:this={railEl}
 			style:display={isPanelHidden(win, 'tools') ? 'none' : null}
-			class={`flex shrink-0 flex-col gap-0.5 overflow-y-auto border-l border-outline-variant bg-surface-container-high py-2 transition-[width] ${
+			class={`flex shrink-0 flex-col gap-0.5 overflow-y-auto border-l border-lm-border bg-lm-surface py-2 transition-[width] ${
 				toolRailCollapsed ? 'w-rail-collapsed-width items-center px-1' : 'w-rail-width px-2'
 			}`}
 		>
 			<button
 				type="button"
-				class="mb-1 flex h-7 w-7 shrink-0 items-center justify-center self-end rounded text-on-surface-variant hover:bg-surface-variant/30 hover:text-primary-container"
+				class="mb-1 flex h-7 w-7 shrink-0 items-center justify-center self-end rounded-lm-sm text-lm-text-muted hover:bg-lm-surface-muted hover:text-lm-text"
 				onclick={onToggleToolRail}
 				aria-label={toolRailCollapsed ? $_('sidebar.expandPanel') : $_('sidebar.collapsePanel')}
 				title={toolRailCollapsed ? $_('sidebar.expandPanel') : $_('sidebar.collapsePanel')}
@@ -900,7 +884,7 @@
 	{#if toolRailCollapsed && openRailGroup && popoverAnchor}
 		<div
 			bind:this={popoverEl}
-			class="absolute z-50 min-w-52 space-y-1 rounded border border-outline-variant bg-surface-container-high p-2 shadow-lg"
+			class="absolute z-50 min-w-52 space-y-1 rounded-lm-md border border-lm-border bg-lm-surface p-2 shadow-lm-float"
 			style="top:{popoverAnchor.top}px; right:{popoverAnchor.right}px"
 		>
 			{#if openRailGroup === 'channel'}
@@ -914,11 +898,11 @@
 
 {#snippet channelBody()}
 	<label
-		class="flex h-7 items-center gap-1 rounded border border-outline-variant bg-surface-container-lowest px-2"
+		class="flex h-7 items-center gap-1 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2"
 	>
-		<span class="font-mono text-[9px] text-on-surface-variant">{$_('window.readout.channel')}</span>
+		<span class="text-lm-caption text-lm-text-muted">{$_('window.readout.channel')}</span>
 		<select
-			class="min-w-0 flex-1 border-none bg-transparent p-0 font-mono text-[11px] text-on-surface focus:ring-0"
+			class="min-w-0 flex-1 border-none bg-transparent p-0 text-lm-caption text-lm-text"
 			bind:value={payload.channelIndex}
 		>
 			{#each channels as ref (ref.index)}
@@ -928,13 +912,11 @@
 	</label>
 	{#if usesElevation}
 		<label
-			class="flex h-7 items-center gap-1 rounded border border-outline-variant bg-surface-container-lowest px-2"
+			class="flex h-7 items-center gap-1 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2"
 		>
-			<span class="font-mono text-[9px] text-on-surface-variant"
-				>{$_('window.readout.elevation')}</span
-			>
+			<span class="text-lm-caption text-lm-text-muted">{$_('window.readout.elevation')}</span>
 			<select
-				class="min-w-0 flex-1 border-none bg-transparent p-0 font-mono text-[11px] text-primary-container focus:ring-0"
+				class="min-w-0 flex-1 border-none bg-transparent p-0 text-lm-caption text-lm-text"
 				bind:value={payload.elevationDeg}
 			>
 				{#each elevations as e (e)}
@@ -948,104 +930,100 @@
 {#snippet paramsBody()}
 	{#if payload.product === 'CAPPI'}
 		<label
-			class="flex h-7 items-center gap-1 rounded border border-outline-variant bg-surface-container-lowest px-2"
+			class="flex h-7 items-center gap-1 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2"
 		>
-			<span class="font-mono text-[9px] text-on-surface-variant">{$_('window.readout.base')}</span>
+			<span class="text-lm-caption text-lm-text-muted">{$_('window.readout.base')}</span>
 			<input
 				type="number"
 				step="0.5"
-				class="w-10 border-none bg-transparent p-0 font-mono text-[11px] text-primary-container focus:ring-0"
+				class="w-10 border-none bg-transparent p-0 text-lm-caption text-lm-text"
 				bind:value={payload.cappiBottomKm}
 			/>
-			<span class="font-mono text-[9px] text-on-surface-variant">km</span>
+			<span class="text-lm-caption text-lm-text-muted">km</span>
 		</label>
 		<label
-			class="flex h-7 items-center gap-1 rounded border border-outline-variant bg-surface-container-lowest px-2"
+			class="flex h-7 items-center gap-1 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2"
 		>
-			<span class="font-mono text-[9px] text-on-surface-variant">{$_('window.readout.top')}</span>
+			<span class="text-lm-caption text-lm-text-muted">{$_('window.readout.top')}</span>
 			<input
 				type="number"
 				step="0.5"
-				class="w-10 border-none bg-transparent p-0 font-mono text-[11px] text-primary-container focus:ring-0"
+				class="w-10 border-none bg-transparent p-0 text-lm-caption text-lm-text"
 				bind:value={payload.cappiTopKm}
 			/>
-			<span class="font-mono text-[9px] text-on-surface-variant">km</span>
+			<span class="text-lm-caption text-lm-text-muted">km</span>
 		</label>
 	{/if}
 
 	{#if payload.product === 'TOPS'}
 		<label
-			class="flex h-7 items-center gap-1 rounded border border-outline-variant bg-surface-container-lowest px-2"
+			class="flex h-7 items-center gap-1 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2"
 		>
-			<span class="font-mono text-[9px] text-on-surface-variant"
-				>{$_('window.readout.threshold')}</span
-			>
+			<span class="text-lm-caption text-lm-text-muted">{$_('window.readout.threshold')}</span>
 			<input
 				type="number"
 				step="1"
-				class="w-10 border-none bg-transparent p-0 font-mono text-[11px] text-primary-container focus:ring-0"
+				class="w-10 border-none bg-transparent p-0 text-lm-caption text-lm-text"
 				bind:value={payload.topsMinDbz}
 			/>
-			<span class="font-mono text-[9px] text-on-surface-variant">dBZ</span>
+			<span class="text-lm-caption text-lm-text-muted">dBZ</span>
 		</label>
 	{/if}
 
 	{#if payload.product === 'VIL'}
 		<label
-			class="flex h-7 items-center gap-1 rounded border border-outline-variant bg-surface-container-lowest px-2"
+			class="flex h-7 items-center gap-1 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2"
 		>
-			<span class="font-mono text-[9px] text-on-surface-variant">{$_('window.readout.base')}</span>
+			<span class="text-lm-caption text-lm-text-muted">{$_('window.readout.base')}</span>
 			<input
 				type="number"
 				step="0.5"
-				class="w-10 border-none bg-transparent p-0 font-mono text-[11px] text-primary-container focus:ring-0"
+				class="w-10 border-none bg-transparent p-0 text-lm-caption text-lm-text"
 				bind:value={payload.vilBottomKm}
 			/>
 		</label>
 		<label
-			class="flex h-7 items-center gap-1 rounded border border-outline-variant bg-surface-container-lowest px-2"
+			class="flex h-7 items-center gap-1 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2"
 		>
-			<span class="font-mono text-[9px] text-on-surface-variant">{$_('window.readout.top')}</span>
+			<span class="text-lm-caption text-lm-text-muted">{$_('window.readout.top')}</span>
 			<input
 				type="number"
 				step="0.5"
-				class="w-10 border-none bg-transparent p-0 font-mono text-[11px] text-primary-container focus:ring-0"
+				class="w-10 border-none bg-transparent p-0 text-lm-caption text-lm-text"
 				bind:value={payload.vilTopKm}
 			/>
 		</label>
 		<label
-			class="flex h-7 items-center gap-1 rounded border border-outline-variant bg-surface-container-lowest px-2"
+			class="flex h-7 items-center gap-1 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2"
 		>
-			<span class="font-mono text-[9px] text-on-surface-variant">C1</span>
+			<span class="text-lm-caption text-lm-text-muted">C1</span>
 			<input
 				type="number"
 				step="0.0001"
-				class="w-16 border-none bg-transparent p-0 font-mono text-[11px] text-primary-container focus:ring-0"
+				class="w-16 border-none bg-transparent p-0 text-lm-caption text-lm-text"
 				bind:value={payload.vilC1}
 			/>
 		</label>
 		<label
-			class="flex h-7 items-center gap-1 rounded border border-outline-variant bg-surface-container-lowest px-2"
+			class="flex h-7 items-center gap-1 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2"
 		>
-			<span class="font-mono text-[9px] text-on-surface-variant">C2</span>
+			<span class="text-lm-caption text-lm-text-muted">C2</span>
 			<input
 				type="number"
 				step="0.0001"
-				class="w-16 border-none bg-transparent p-0 font-mono text-[11px] text-primary-container focus:ring-0"
+				class="w-16 border-none bg-transparent p-0 text-lm-caption text-lm-text"
 				bind:value={payload.vilC2}
 			/>
 		</label>
 		<label
-			class="flex h-7 items-center gap-1 rounded border border-outline-variant bg-surface-container-lowest px-2"
+			class="flex h-7 items-center gap-1 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2"
 			title={$_('window.readout.vilMaxDbzTitle')}
 		>
-			<span class="font-mono text-[9px] text-on-surface-variant"
-				>{$_('window.readout.vilMaxDbz')}</span
-			>
+			<span class="text-lm-caption text-lm-text-muted">{$_('window.readout.vilMaxDbz')}</span>
 			<input
 				type="number"
 				step="1"
-				class="w-10 border-none bg-transparent p-0 font-mono text-[11px] text-primary-container focus:ring-0"
+				class="w-10 border-none bg-transparent p-0 text-lm-caption text-lm-text"
 				bind:value={payload.vilMaxDbz}
 			/>
 		</label>
@@ -1053,24 +1031,24 @@
 
 	{#if payload.product === 'RAIN'}
 		<label
-			class="flex h-7 items-center gap-1 rounded border border-outline-variant bg-surface-container-lowest px-2"
+			class="flex h-7 items-center gap-1 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2"
 		>
-			<span class="font-mono text-[9px] text-on-surface-variant">Z-R A</span>
+			<span class="text-lm-caption text-lm-text-muted">Z-R A</span>
 			<input
 				type="number"
 				step="10"
-				class="w-12 border-none bg-transparent p-0 font-mono text-[11px] text-primary-container focus:ring-0"
+				class="w-12 border-none bg-transparent p-0 text-lm-caption text-lm-text"
 				bind:value={payload.zrA}
 			/>
 		</label>
 		<label
-			class="flex h-7 items-center gap-1 rounded border border-outline-variant bg-surface-container-lowest px-2"
+			class="flex h-7 items-center gap-1 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2"
 		>
-			<span class="font-mono text-[9px] text-on-surface-variant">Z-R B</span>
+			<span class="text-lm-caption text-lm-text-muted">Z-R B</span>
 			<input
 				type="number"
 				step="0.1"
-				class="w-12 border-none bg-transparent p-0 font-mono text-[11px] text-primary-container focus:ring-0"
+				class="w-12 border-none bg-transparent p-0 text-lm-caption text-lm-text"
 				bind:value={payload.zrB}
 			/>
 		</label>
@@ -1081,9 +1059,9 @@
 	<div class="relative w-full">
 		<button
 			type="button"
-			class={`flex h-8 w-full items-center gap-2 rounded px-2 font-mono text-[11px] transition-colors hover:bg-surface-variant/30 hover:text-primary-container ${
+			class={`flex h-8 w-full items-center gap-2 rounded-lm-sm px-2 text-lm-caption transition-colors hover:bg-lm-surface-muted hover:text-lm-text ${
 				toolRailCollapsed ? 'justify-center' : ''
-			} ${openRailGroup === id ? 'bg-surface-variant/30 text-primary-container' : 'text-on-surface-variant'}`}
+			} ${openRailGroup === id ? 'bg-lm-surface-muted text-lm-text' : 'text-lm-text-muted'}`}
 			onclick={(e) => toolRailCollapsed && toggleRailGroup(id, e)}
 			aria-haspopup={toolRailCollapsed}
 			aria-expanded={toolRailCollapsed ? openRailGroup === id : true}
@@ -1103,7 +1081,7 @@
 {#snippet railButton(icon: string, label: string, action: () => void)}
 	<button
 		type="button"
-		class={`flex h-8 w-full items-center gap-2 rounded px-2 font-mono text-[11px] text-on-surface-variant transition-colors hover:bg-surface-variant/30 hover:text-primary-container ${
+		class={`flex h-8 w-full items-center gap-2 rounded-lm-sm px-2 text-lm-caption text-lm-text-muted transition-colors hover:bg-lm-surface-muted hover:text-lm-text ${
 			toolRailCollapsed ? 'justify-center' : ''
 		}`}
 		onclick={action}
@@ -1120,9 +1098,9 @@
 		type="button"
 		role="checkbox"
 		aria-checked={checked}
-		class={`flex h-8 w-full items-center gap-2 rounded px-2 font-mono text-[11px] transition-colors hover:bg-surface-variant/30 ${
+		class={`flex h-8 w-full items-center gap-2 rounded-lm-sm px-2 text-lm-caption transition-colors hover:bg-lm-surface-muted ${
 			toolRailCollapsed ? 'justify-center' : ''
-		} ${checked ? 'bg-primary-container/20 text-primary-container' : 'text-on-surface-variant'}`}
+		} ${checked ? 'bg-lm-accent-soft text-lm-accent' : 'text-lm-text-muted'}`}
 		onclick={onToggle}
 		aria-label={label}
 		title={label}

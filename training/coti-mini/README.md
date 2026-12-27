@@ -77,13 +77,13 @@ Las credenciales quedan en Node.
 2. Ampliar el contexto de inferencia y entrenamiento con el tamaño del lote, índice activo, producto, elevación y acciones disponibles. Actualizar el validador y el servidor junto con el generador. La aplicación debe verificar el estado real antes de ejecutar cada acción.
 3. Añadir ejemplos positivos y negativos para cada fila. Evaluar cada turno y el estado final del visor con pruebas de integración.
 
-| Escenario | Resultado esperado |
-| --- | --- |
-| Cambiar de ayer a hoy y reducir a tres después de fijar la hora | Conservar la hora y cargar tres si hay suficientes |
-| Pedir el primer PPI durante la descarga | Ejecutarlo una sola vez al terminar y descartarlo si se cancela |
-| Primera → siguiente → última | Avanzar desde la activa sin aclaraciones innecesarias. Avisar al llegar al límite |
-| Activar ejes en el PPI | Si falta la herramienta, explicar la limitación sin cambiar de tema |
-| Abrir todo el lote a igual elevación | Evitar un avance individual. Hasta implementar la acción, explicar la limitación. Si falta el ángulo exacto, pedir permiso antes de aproximarlo |
+| Escenario                                                       | Resultado esperado                                                                                                                              |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cambiar de ayer a hoy y reducir a tres después de fijar la hora | Conservar la hora y cargar tres si hay suficientes                                                                                              |
+| Pedir el primer PPI durante la descarga                         | Ejecutarlo una sola vez al terminar y descartarlo si se cancela                                                                                 |
+| Primera → siguiente → última                                    | Avanzar desde la activa sin aclaraciones innecesarias. Avisar al llegar al límite                                                               |
+| Activar ejes en el PPI                                          | Si falta la herramienta, explicar la limitación sin cambiar de tema                                                                             |
+| Abrir todo el lote a igual elevación                            | Evitar un avance individual. Hasta implementar la acción, explicar la limitación. Si falta el ángulo exacto, pedir permiso antes de aproximarlo |
 
 4. Entrenar LoRA en Colab tras validar las etiquetas. Comparar el adaptador y el GGUF Q4_K_M en Oracle. Registrar aciertos por intención, diálogos completos, acciones indebidas, JSON válido y latencias p50/p95. Mantener separados los 200 casos históricos y los nuevos.
 5. Criterios propuestos para sustituir v1 en modo híbrido: igualar o superar su resultado en la prueba histórica, mejorar los diálogos completos y obtener cero acciones indebidas en la batería de prueba. Mantener v1 disponible para revertir.

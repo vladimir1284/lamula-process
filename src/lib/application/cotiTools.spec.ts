@@ -79,10 +79,7 @@ it('exige contexto antes de continuar o abrir el PPI', async () => {
 
 it('registra la cancelación y libera el turno', async () => {
 	const t = setup();
-	const tools = createCotiTools(
-		{ ...t.actions, load: async () => 'cancelled' },
-		() => {}
-	);
+	const tools = createCotiTools({ ...t.actions, load: async () => 'cancelled' }, () => {});
 	expect(await tools.execute({ kind: 'load', ...batch })).toBe('cancelled');
 	expect(await tools.execute({ kind: 'list' })).toBe('ok');
 	expect(t.actions.list).toHaveBeenCalledOnce();

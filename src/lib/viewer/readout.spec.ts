@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { makeScan } from '$lib/render/scanFixtures';
 import { buildAzimuthLUT } from '$lib/render/scanSample';
-import { readoutAt } from './readout';
+import { measuredValue, readoutAt } from './readout';
 
 describe('readoutAt', () => {
 	const scan = makeScan({ numRays: 4, numGates: 3, gateLengthM: 1000 });
@@ -29,5 +29,20 @@ describe('readoutAt', () => {
 		expect(r.value).toBeNull();
 		expect(r.flag).toBeNull();
 		expect(r.rangeM).toBeCloseTo(20_000, 6);
+	});
+});
+
+describe('measuredValue', () => {
+	it('keeps a measured zero', () => {
+		expect(measuredValue({ value: 0, flag: 'ok' })).toBe(0);
+	});
+
+	it.each(['below-threshold', 'no-data', 'range-folded'])('hides the %s placeholder', (flag) => {
+		expect(measuredValue({ value: 0, flag })).toBeNull();
+	});
+
+	it('is null outside coverage', () => {
+		expect(measuredValue({ value: null, flag: null })).toBeNull();
+		expect(measuredValue(null)).toBeNull();
 	});
 });

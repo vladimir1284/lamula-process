@@ -1,5 +1,6 @@
 <script lang="ts">
 	import './layout.css';
+	import { theme } from '$lib/theme/theme.svelte';
 	import { waitLocale } from '$lib/i18n';
 
 	let { children } = $props();
@@ -12,7 +13,7 @@
 		name="description"
 		content="Procesamiento y visualización de radar meteorológico: NEXRAD Level II, Rainbow5, Vesta .obs"
 	/>
-	<meta name="theme-color" content="#0b0e11" />
+	<meta name="theme-color" content={theme.dark ? '#161C2B' : '#FFFFFF'} />
 
 	<!-- Open Graph / Facebook -->
 	<meta property="og:type" content="website" />

@@ -80,21 +80,21 @@
 
 <div class="flex h-full flex-col">
 	<div
-		class="flex flex-wrap items-center gap-2 border-b border-outline-variant bg-surface-container-high px-2 py-1.5"
+		class="flex flex-wrap items-center gap-2 border-b border-lm-border bg-lm-surface px-2 py-1.5"
 		style:display={isPanelHidden(win, 'tools') ? 'none' : null}
 	>
-		<span class="font-mono text-[10px] tracking-widest text-on-surface-variant uppercase"
+		<span class="text-lm-caption tracking-[0.6px] text-lm-text-muted uppercase"
 			>{$_('catalog.items.profile')}</span
 		>
 		{#if sourceClosed}
-			<span class="rounded bg-dbz-heavy/20 px-2 py-0.5 font-mono text-[10px] text-dbz-heavy">
+			<span class="rounded-lm-sm bg-lm-late-soft px-2 py-0.5 text-lm-caption text-lm-late">
 				{$_('window.sourceClosed')}
 			</span>
 		{/if}
 		{#if payload.point}
 			<button
 				type="button"
-				class="flex h-7 items-center gap-1 rounded border border-outline-variant bg-surface-container-lowest px-2 font-mono text-[11px] text-on-surface-variant hover:border-primary-container hover:text-primary-container"
+				class="flex h-7 items-center gap-1 rounded-lm-sm border border-lm-border bg-lm-surface px-2 text-lm-caption text-lm-text-muted hover:bg-lm-surface-muted hover:text-lm-text"
 				onclick={() => (payload.point = null)}
 			>
 				<span class="material-symbols-outlined text-[14px]">restart_alt</span>
@@ -105,7 +105,7 @@
 		<WindowNotices {notices} />
 		<button
 			type="button"
-			class="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:border-primary-container hover:text-primary-container"
+			class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lm-sm border border-lm-border bg-lm-surface text-lm-text-muted hover:bg-lm-surface-muted hover:text-lm-text"
 			onclick={() => onEditScale(sourceChannel?.moment ?? 'dBZ')}
 			aria-label={$_('window.editScale')}
 			title={$_('window.editScale')}
@@ -114,7 +114,7 @@
 		</button>
 		<button
 			type="button"
-			class="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:border-primary-container hover:text-primary-container disabled:opacity-40"
+			class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lm-sm border border-lm-border bg-lm-surface text-lm-text-muted hover:bg-lm-surface-muted hover:text-lm-text disabled:opacity-40"
 			disabled={!profile}
 			onclick={exportCurrentImage}
 			aria-label={$_('window.exportImage')}
@@ -123,20 +123,20 @@
 			<span class="material-symbols-outlined text-[14px]">download</span>
 		</button>
 		<label
-			class="ml-auto flex h-7 items-center gap-1 rounded border border-outline-variant bg-surface-container-lowest px-2"
+			class="ml-auto flex h-7 items-center gap-1 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2"
 		>
-			<span class="font-mono text-[9px] text-on-surface-variant">{$_('window.maxAltitude')}</span>
+			<span class="text-lm-caption text-lm-text-muted">{$_('window.maxAltitude')}</span>
 			<input
 				type="number"
 				step="1"
-				class="w-10 border-none bg-transparent p-0 font-mono text-[11px] text-primary-container focus:ring-0"
+				class="w-10 border-none bg-transparent p-0 text-lm-caption text-lm-text"
 				bind:value={payload.maxHeightKm}
 			/>
-			<span class="font-mono text-[9px] text-on-surface-variant">km</span>
+			<span class="text-lm-caption text-lm-text-muted">km</span>
 		</label>
 	</div>
 
-	<div class="flex min-h-0 flex-1 flex-col bg-surface-container-lowest">
+	<div class="flex min-h-0 flex-1 flex-col bg-lm-canvas">
 		{#if profile}
 			<ProfilePanel
 				bind:this={panelRef}
@@ -145,7 +145,7 @@
 				{zoom}
 			/>
 		{:else}
-			<p class="px-4 text-center font-mono text-[10px] text-on-surface-variant">
+			<p class="px-4 text-center text-lm-caption text-lm-text-muted">
 				{$_('window.emptyProfile')}
 			</p>
 		{/if}

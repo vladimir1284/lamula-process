@@ -145,8 +145,8 @@
 
 {#if !win.minimized}
 	<div
-		class="glass-panel absolute flex flex-col overflow-hidden rounded-lg border transition-shadow {focused
-			? 'border-primary-container! shadow-[0_0_24px_rgba(59,130,246,0.08)]'
+		class="absolute flex flex-col overflow-hidden rounded-lm-md border border-lm-border bg-lm-surface shadow-lm-float transition-shadow {focused
+			? 'border-lm-accent!'
 			: 'border-outline!'}"
 		style="left:{win.rect.x}px; top:{win.rect.y}px; width:{win.rect.width}px; height:{win.rect
 			.height}px; z-index:{win.z};"
@@ -155,20 +155,18 @@
 		onpointerdown={() => windowStore.focus(win.id)}
 	>
 		<!-- Title bar -->
-		<div
-			class="flex h-8 shrink-0 items-center gap-2 border-b border-outline-variant bg-surface-container-high px-2"
-		>
+		<div class="flex h-8 shrink-0 items-center gap-2 border-b border-lm-border bg-lm-surface px-2">
 			<div
 				use:pointerDrag={titleBarDrag}
 				class="flex min-w-0 flex-1 cursor-move items-center gap-2"
 			>
-				<span class="material-symbols-outlined shrink-0 text-[14px] text-primary-container"
+				<span class="material-symbols-outlined shrink-0 text-[14px] text-lm-text-muted"
 					>drag_indicator</span
 				>
 				{#if titleContent}
 					{@render titleContent()}
 				{:else}
-					<span class="flex-1 truncate font-mono text-[11px] text-on-surface-variant uppercase">
+					<span class="flex-1 truncate text-lm-caption text-lm-text-muted">
 						{win.title}
 					</span>
 				{/if}
@@ -177,7 +175,7 @@
 				<div class="relative shrink-0">
 					<button
 						type="button"
-						class="flex h-5 items-center gap-0.5 rounded px-1 font-mono text-[10px] text-on-surface-variant hover:bg-surface-variant/30 hover:text-primary-container"
+						class="flex h-5 items-center gap-0.5 rounded-lm-sm px-1 text-lm-caption text-lm-text-muted hover:bg-lm-surface-muted hover:text-lm-text"
 						title={$_('window.panelsMenu')}
 						aria-haspopup="true"
 						aria-expanded={panelsOpen}
@@ -192,16 +190,16 @@
 					{#if panelsOpen}
 						<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 						<div
-							class="absolute top-full right-0 z-50 mt-1 w-40 rounded border border-outline-variant bg-surface-container-high p-2 shadow-lg"
+							class="absolute top-full right-0 z-50 mt-1 w-40 rounded-lm-md border border-lm-border bg-lm-surface p-2 shadow-lm-float"
 							onclick={(e) => e.stopPropagation()}
 						>
 							{#each panelIds as id (id)}
 								<label
-									class="flex items-center gap-2 py-1 font-mono text-[11px] text-on-surface hover:text-primary-container"
+									class="flex items-center gap-2 py-1 text-lm-caption text-lm-text hover:text-lm-text"
 								>
 									<input
 										type="checkbox"
-										class="accent-primary-container"
+										class="accent-lm-accent"
 										checked={panelChecked(id)}
 										onchange={() => togglePanel(id)}
 									/>
@@ -214,7 +212,7 @@
 			{/if}
 			<button
 				type="button"
-				class="flex h-5 w-5 shrink-0 items-center justify-center rounded text-on-surface-variant hover:bg-surface-variant/30 hover:text-primary-container"
+				class="flex h-5 w-5 shrink-0 items-center justify-center rounded-lm-sm text-lm-text-muted hover:bg-lm-surface-muted hover:text-lm-text"
 				title="Minimizar"
 				aria-label="Minimizar"
 				onclick={() => windowStore.minimize(win.id)}
@@ -223,7 +221,7 @@
 			</button>
 			<button
 				type="button"
-				class="flex h-5 w-5 shrink-0 items-center justify-center rounded text-on-surface-variant hover:bg-surface-variant/30 hover:text-primary-container"
+				class="flex h-5 w-5 shrink-0 items-center justify-center rounded-lm-sm text-lm-text-muted hover:bg-lm-surface-muted hover:text-lm-text"
 				title={win.maximized ? 'Restaurar' : 'Maximizar'}
 				aria-label={win.maximized ? 'Restaurar' : 'Maximizar'}
 				onclick={() => windowStore.toggleMaximize(win.id, bounds)}
@@ -234,7 +232,7 @@
 			</button>
 			<button
 				type="button"
-				class="flex h-5 w-5 shrink-0 items-center justify-center rounded text-on-surface-variant hover:bg-error/30 hover:text-error"
+				class="flex h-5 w-5 shrink-0 items-center justify-center rounded-lm-sm text-lm-text-muted hover:bg-lm-alert-soft hover:text-lm-alert"
 				title="Cerrar"
 				aria-label="Cerrar"
 				onclick={() => windowStore.close(win.id)}
@@ -244,7 +242,7 @@
 		</div>
 
 		<!-- Content -->
-		<div class="relative min-h-0 flex-1 overflow-hidden bg-surface-container-lowest">
+		<div class="relative min-h-0 flex-1 overflow-hidden bg-lm-canvas">
 			{@render children()}
 		</div>
 

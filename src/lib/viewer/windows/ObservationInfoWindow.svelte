@@ -100,24 +100,22 @@
 </script>
 
 <div class="flex h-full flex-col">
-	<div
-		class="flex items-center gap-2 border-b border-outline-variant bg-surface-container-high px-2 py-1.5"
-	>
-		<span class="font-mono text-[10px] tracking-widest text-on-surface-variant uppercase"
+	<div class="flex items-center gap-2 border-b border-lm-border bg-lm-surface px-2 py-1.5">
+		<span class="text-lm-caption tracking-[0.6px] text-lm-text-muted uppercase"
 			>{$_('window.observationInfoTitle')}</span
 		>
 	</div>
 
-	<div class="flex min-h-0 flex-1 flex-col overflow-y-auto bg-surface-container-lowest p-3">
+	<div class="flex min-h-0 flex-1 flex-col overflow-y-auto bg-lm-canvas p-3">
 		{#if observations.length === 0}
-			<p class="px-2 text-center font-mono text-[10px] text-on-surface-variant">
+			<p class="px-2 text-center text-lm-caption text-lm-text-muted">
 				{$_('observationInfo.empty')}
 			</p>
 		{:else}
 			{#if observations.length > 1}
-				<table class="mb-3 w-full font-mono text-[11px]">
+				<table class="mb-3 w-full text-lm-caption">
 					<thead>
-						<tr class="border-b border-outline-variant text-on-surface-variant">
+						<tr class="border-b border-lm-border text-lm-text-muted">
 							<th class="py-1 pr-2 text-left font-normal">{$_('observationInfo.date')}</th>
 							<th class="py-1 pr-2 text-left font-normal">{$_('observationInfo.site')}</th>
 							<th class="py-1 pr-2 text-left font-normal">{$_('observationInfo.design')}</th>
@@ -127,8 +125,8 @@
 					<tbody>
 						{#each observations as entry (entry.observation.id)}
 							<tr
-								class="border-b border-outline-variant/30"
-								class:text-primary-container={entry.observation.id === activeObservationId}
+								class="border-b border-lm-border"
+								class:text-lm-accent={entry.observation.id === activeObservationId}
 							>
 								<td class="py-1 pr-2">{formatUtcDateTime(entry.observation.timestamp)}</td>
 								<td class="py-1 pr-2">{entry.observation.site.name}</td>
@@ -137,19 +135,19 @@
 									{#if entry.observation.id !== activeObservationId}
 										<button
 											type="button"
-											class="rounded border border-outline-variant px-1.5 py-0.5 text-[10px] text-on-surface-variant hover:border-primary-container hover:text-primary-container"
+											class="rounded-lm-sm border border-lm-border px-1.5 py-0.5 text-lm-caption text-lm-text-muted hover:bg-lm-surface-muted hover:text-lm-text"
 											onclick={() => onSelect(entry.observation.id)}
 										>
 											{$_('observationInfo.select')}
 										</button>
 									{:else}
-										<span class="px-1.5 py-0.5 text-[10px] text-primary-container"
+										<span class="px-1.5 py-0.5 text-lm-caption text-lm-text"
 											>{$_('observationInfo.active')}</span
 										>
 									{/if}
 									<button
 										type="button"
-										class="material-symbols-outlined ml-1 align-middle text-[14px] text-on-surface-variant hover:text-dbz-heavy"
+										class="material-symbols-outlined ml-1 align-middle text-[14px] text-lm-text-muted hover:text-lm-alert"
 										onclick={() => onClose(entry.observation.id)}
 									>
 										close
@@ -162,32 +160,32 @@
 			{/if}
 
 			{#if active}
-				<div class="grid grid-cols-2 gap-x-4 gap-y-1 font-mono text-[11px]">
-					<span class="text-on-surface-variant">{$_('observationInfo.date')}</span>
-					<span class="text-on-surface">{formatUtcDateTime(active.observation.timestamp)}</span>
-					<span class="text-on-surface-variant">{$_('observationInfo.file')}</span>
-					<span class="truncate text-on-surface">{active.fileName}</span>
-					<span class="text-on-surface-variant">{$_('observationInfo.site')}</span>
-					<span class="text-on-surface"
+				<div class="grid grid-cols-2 gap-x-4 gap-y-1 text-lm-caption">
+					<span class="text-lm-text-muted">{$_('observationInfo.date')}</span>
+					<span class="text-lm-text">{formatUtcDateTime(active.observation.timestamp)}</span>
+					<span class="text-lm-text-muted">{$_('observationInfo.file')}</span>
+					<span class="truncate text-lm-text">{active.fileName}</span>
+					<span class="text-lm-text-muted">{$_('observationInfo.site')}</span>
+					<span class="text-lm-text"
 						>{active.observation.site.name} ({active.observation.site.code})</span
 					>
-					<span class="text-on-surface-variant">{$_('observationInfo.coordinates')}</span>
-					<span class="text-on-surface"
+					<span class="text-lm-text-muted">{$_('observationInfo.coordinates')}</span>
+					<span class="text-lm-text"
 						>{fmtDeg(active.observation.site.lat)}, {fmtDeg(active.observation.site.lon)}, {fmtAlt(
 							active.observation.site.altM
 						)}</span
 					>
-					<span class="text-on-surface-variant">{$_('observationInfo.design')}</span>
-					<span class="text-on-surface">{active.observation.design}</span>
+					<span class="text-lm-text-muted">{$_('observationInfo.design')}</span>
+					<span class="text-lm-text">{active.observation.design}</span>
 				</div>
 
-				<div class="mt-3 border-t border-outline-variant pt-2">
-					<span class="font-mono text-[10px] tracking-widest text-on-surface-variant uppercase"
+				<div class="mt-3 border-t border-lm-border pt-2">
+					<span class="text-lm-caption tracking-[0.6px] text-lm-text-muted uppercase"
 						>{$_('observationInfo.movements')}</span
 					>
-					<table class="mt-1 w-full font-mono text-[11px]">
+					<table class="mt-1 w-full text-lm-caption">
 						<thead>
-							<tr class="border-b border-outline-variant text-on-surface-variant">
+							<tr class="border-b border-lm-border text-lm-text-muted">
 								<th class="py-1 pr-2 text-left font-normal">{$_('observationInfo.movementsNo')}</th>
 								<th class="py-1 pr-2 text-left font-normal"
 									>{$_('observationInfo.movementsType')}</th
@@ -207,7 +205,7 @@
 						<tbody>
 							{#each movementRows as row, i (row.key)}
 								<tr
-									class="cursor-pointer border-b border-outline-variant/30 hover:bg-surface-variant/40"
+									class="cursor-pointer border-b border-lm-border hover:bg-lm-surface-muted"
 									title={$_('observationInfo.pickScanTitle')}
 									onclick={() =>
 										active &&
@@ -230,26 +228,26 @@
 					</table>
 				</div>
 
-				<div class="mt-3 border-t border-outline-variant pt-2">
-					<span class="font-mono text-[10px] tracking-widest text-on-surface-variant uppercase"
+				<div class="mt-3 border-t border-lm-border pt-2">
+					<span class="text-lm-caption tracking-[0.6px] text-lm-text-muted uppercase"
 						>{$_('observationInfo.products')}</span
 					>
 					<div class="mt-1 flex flex-wrap gap-1">
 						{#each PRODUCT_GROUPS.flatMap((g) => g.items) as item (item.id)}
 							<span
-								class="rounded border border-outline-variant px-1.5 py-0.5 font-mono text-[10px] text-on-surface-variant"
+								class="rounded-lm-sm border border-lm-border px-1.5 py-0.5 text-lm-caption text-lm-text-muted"
 								>{$_(catalogLabel(item.id))}</span
 							>
 						{/each}
 					</div>
 				</div>
 
-				<div class="mt-3 border-t border-outline-variant pt-2">
-					<span class="font-mono text-[10px] tracking-widest text-on-surface-variant uppercase"
+				<div class="mt-3 border-t border-lm-border pt-2">
+					<span class="text-lm-caption tracking-[0.6px] text-lm-text-muted uppercase"
 						>{$_('observationInfo.openWindows')}</span
 					>
 					{#if activeOpenWindows.length === 0}
-						<p class="mt-1 font-mono text-[10px] text-on-surface-variant">
+						<p class="mt-1 text-lm-caption text-lm-text-muted">
 							{$_('observationInfo.noOpenWindows')}
 						</p>
 					{:else}
@@ -257,7 +255,7 @@
 							{#each activeOpenWindows as ow (ow.id)}
 								<button
 									type="button"
-									class="flex items-center gap-2 rounded border border-outline-variant px-2 py-1 text-left font-mono text-[11px] text-on-surface-variant hover:border-primary-container hover:text-primary-container"
+									class="flex items-center gap-2 rounded-lm-sm border border-lm-border px-2 py-1 text-left text-lm-caption text-lm-text-muted hover:bg-lm-surface-muted hover:text-lm-text"
 									onclick={() => jumpTo(ow.id)}
 								>
 									<span class="material-symbols-outlined text-[14px]"

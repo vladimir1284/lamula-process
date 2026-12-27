@@ -1,3 +1,4 @@
+import { tokenColor } from '$lib/theme/theme.svelte';
 import { scaleLinear, type ScaleLinear } from 'd3-scale';
 
 export type LinearScale = ScaleLinear<number, number>;
@@ -87,12 +88,35 @@ export interface AxisOptions {
 	/** Axis lines + tick labels + unit labels. Default true. Set false to show only the grid
 	 * (e.g. a compact docked panel with no room for tick text). */
 	axisLines?: boolean;
+	/** Defaults to light ink for the fixed dark raster panels (RHI, cross-sections). Charts that
+	 * follow the UI theme pass `themeAxisColors()`. */
+	colors?: AxisColors;
 }
 
-const GRID_COLOR = 'rgba(255,255,255,0.12)';
-const AXIS_COLOR = 'rgba(255,255,255,0.5)';
-const TICK_LABEL_COLOR = 'rgba(255,255,255,0.85)';
-const AXIS_LABEL_COLOR = 'rgba(255,255,255,0.6)';
+export interface AxisColors {
+	grid: string;
+	axis: string;
+	tick: string;
+	label: string;
+}
+
+export const CHART_FONT = '"Inter Variable", Inter, system-ui, sans-serif';
+
+const ON_DARK_COLORS: AxisColors = {
+	grid: 'rgba(255,255,255,0.12)',
+	axis: 'rgba(255,255,255,0.5)',
+	tick: 'rgba(255,255,255,0.85)',
+	label: 'rgba(255,255,255,0.6)'
+};
+
+export function themeAxisColors(): AxisColors {
+	return {
+		grid: tokenColor('border'),
+		axis: tokenColor('icon-subtle'),
+		tick: tokenColor('text'),
+		label: tokenColor('text-muted')
+	};
+}
 
 /**
  * Draws grid lines, axis lines, tick labels, and unit labels for a plot area, in logical (CSS)
@@ -113,10 +137,12 @@ export function drawAxes(
 	const xFormat = opts.xFormat ?? ((v: number) => `${v}`);
 	const yFormat = opts.yFormat ?? ((v: number) => `${v}`);
 
+	const colors = opts.colors ?? ON_DARK_COLORS;
+
 	ctx.save();
 
 	if (opts.grid !== false) {
-		ctx.strokeStyle = GRID_COLOR;
+		ctx.strokeStyle = colors.grid;
 		ctx.lineWidth = 1;
 		for (const v of xTicks) {
 			const x = Math.round(xScale(v)) + 0.5;
@@ -135,7 +161,7 @@ export function drawAxes(
 	}
 
 	if (opts.axisLines !== false) {
-		ctx.strokeStyle = AXIS_COLOR;
+		ctx.strokeStyle = colors.axis;
 		ctx.lineWidth = 1;
 		ctx.beginPath();
 		ctx.moveTo(left, top);
@@ -143,8 +169,8 @@ export function drawAxes(
 		ctx.lineTo(left + width, top + height);
 		ctx.stroke();
 
-		ctx.font = '11px system-ui, sans-serif';
-		ctx.fillStyle = TICK_LABEL_COLOR;
+		ctx.font = `11px ${CHART_FONT}`;
+		ctx.fillStyle = colors.tick;
 		ctx.textAlign = 'right';
 		ctx.textBaseline = 'middle';
 		for (const v of yTicks) {
@@ -156,8 +182,8 @@ export function drawAxes(
 			ctx.fillText(xFormat(v), xScale(v), top + height + 6);
 		}
 
-		ctx.font = '10px system-ui, sans-serif';
-		ctx.fillStyle = AXIS_LABEL_COLOR;
+		ctx.font = `10px ${CHART_FONT}`;
+		ctx.fillStyle = colors.label;
 		if (opts.xLabel) {
 			ctx.textAlign = 'right';
 			ctx.textBaseline = 'top';

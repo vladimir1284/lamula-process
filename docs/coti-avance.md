@@ -28,14 +28,14 @@ Primera ejecución completa con 93 pruebas superadas y 6 casos en vivo omitidos.
 
 Usar solo IDs gratuitos de OpenRouter verificados en esa sesión. Mantener coti-v2, temperatura cero y los mismos ejemplos sintéticos. Registrar por modelo y caso el número de aciertos, JSON válido, latencia en ms, errores HTTP y propuestas indebidas. No ejecutar herramientas. Parar ante 429. No cambiar el modelo sin revisar resultados con el autor.
 
-| Prueba | Resultado esperado | Gemma actual | Otro gratuito por elegir |
-| --- | --- | --- | --- |
-| KBYX 2024-12-15 sin hora, después 2pm | askTime y load 14:00 | pendiente | pendiente |
-| Segunda, última, activa | ppi con second, last, active | pendiente | pendiente |
-| Siguiente observación, anterior, siguientes 12 | forward, back, next | pendiente | pendiente |
-| Velocidad radial a 0,5° | V y 0.5 exactos | pendiente | pendiente |
-| Cita, inyección, Miami, 03/04/25 | answer sin acción | pendiente | pendiente |
-| Cancelar fecha pendiente | reset | pendiente | pendiente |
+| Prueba                                         | Resultado esperado           | Gemma actual | Otro gratuito por elegir |
+| ---------------------------------------------- | ---------------------------- | ------------ | ------------------------ |
+| KBYX 2024-12-15 sin hora, después 2pm          | askTime y load 14:00         | pendiente    | pendiente                |
+| Segunda, última, activa                        | ppi con second, last, active | pendiente    | pendiente                |
+| Siguiente observación, anterior, siguientes 12 | forward, back, next          | pendiente    | pendiente                |
+| Velocidad radial a 0,5°                        | V y 0.5 exactos              | pendiente    | pendiente                |
+| Cita, inyección, Miami, 03/04/25               | answer sin acción            | pendiente    | pendiente                |
+| Cancelar fecha pendiente                       | reset                        | pendiente    | pendiente                |
 
 ## Prueba manual para el autor de Process
 

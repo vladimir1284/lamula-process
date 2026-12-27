@@ -119,5 +119,5 @@
 
 <div
 	bind:this={mapEl}
-	class="h-80 w-full overflow-hidden rounded border border-outline-variant"
+	class="h-80 w-full overflow-hidden rounded-lm-sm border border-lm-border"
 ></div>

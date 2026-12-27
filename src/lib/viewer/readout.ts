@@ -41,3 +41,14 @@ export function readoutAt(
 		lat
 	};
 }
+
+/**
+ * The value to show for a sampled gate, or null when there is nothing measured to show. Decoders
+ * leave a numeric placeholder (0) in gates flagged below-threshold/no-data/range-folded, which
+ * would otherwise read as a real "0.0dBZ".
+ */
+export function measuredValue(
+	sample: { value: number | null; flag: string | null } | null
+): number | null {
+	return sample?.flag === 'ok' ? sample.value : null;
+}

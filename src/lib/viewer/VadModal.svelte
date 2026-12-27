@@ -21,7 +21,7 @@
 	{#if profile}
 		<VadPanel {profile} {onclose} />
 	{:else}
-		<div class="flex h-32 items-center justify-center font-mono text-xs text-on-surface-variant">
+		<div class="flex h-32 items-center justify-center text-lm-label text-lm-text-muted">
 			No hay datos de perfil VAD disponibles.
 		</div>
 	{/if}

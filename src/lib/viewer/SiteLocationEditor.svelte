@@ -157,43 +157,43 @@
 	}
 </script>
 
-<div class="flex flex-col gap-3 font-mono text-label-mono">
-	<p class="text-body-sm text-on-surface-variant">
+<div class="flex flex-col gap-3 text-lm-label">
+	<p class="text-lm-body-sm text-lm-text-muted">
 		{$_('siteLocationEditor.instructions')}
 	</p>
 
 	<div
 		bind:this={mapEl}
-		class="h-72 w-full overflow-hidden rounded border border-outline-variant"
+		class="h-72 w-full overflow-hidden rounded-lm-sm border border-lm-border"
 	></div>
 
 	<div class="flex flex-wrap gap-3">
 		<label class="flex flex-col gap-1">
-			<span class="text-[11px] text-on-surface-variant">{$_('siteLocationEditor.latitude')}</span>
+			<span class="text-lm-caption text-lm-text-muted">{$_('siteLocationEditor.latitude')}</span>
 			<input
 				type="number"
 				step="any"
-				class="cyan-glow w-32 rounded border border-outline-variant bg-surface-container-high px-2 py-1 text-primary-container focus:ring-0"
+				class="w-32 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2 py-1 text-lm-text"
 				value={lat ?? ''}
 				oninput={(e) => onLatInput(e.currentTarget.value)}
 			/>
 		</label>
 		<label class="flex flex-col gap-1">
-			<span class="text-[11px] text-on-surface-variant">{$_('siteLocationEditor.longitude')}</span>
+			<span class="text-lm-caption text-lm-text-muted">{$_('siteLocationEditor.longitude')}</span>
 			<input
 				type="number"
 				step="any"
-				class="cyan-glow w-32 rounded border border-outline-variant bg-surface-container-high px-2 py-1 text-primary-container focus:ring-0"
+				class="w-32 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2 py-1 text-lm-text"
 				value={lon ?? ''}
 				oninput={(e) => onLonInput(e.currentTarget.value)}
 			/>
 		</label>
 		<label class="flex flex-col gap-1">
-			<span class="text-[11px] text-on-surface-variant">{$_('siteLocationEditor.altitude')}</span>
+			<span class="text-lm-caption text-lm-text-muted">{$_('siteLocationEditor.altitude')}</span>
 			<input
 				type="number"
 				step="any"
-				class="cyan-glow w-36 rounded border border-outline-variant bg-surface-container-high px-2 py-1 text-primary-container focus:ring-0"
+				class="w-36 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2 py-1 text-lm-text"
 				value={altM ?? ''}
 				oninput={(e) => onAltInput(e.currentTarget.value)}
 			/>
@@ -201,26 +201,26 @@
 	</div>
 
 	{#if elevationStatus === 'loading'}
-		<p class="flex items-center gap-1 text-[11px] text-on-surface-variant">
+		<p class="flex items-center gap-1 text-lm-caption text-lm-text-muted">
 			<span class="material-symbols-outlined text-[14px]">terrain</span>
 			{$_('siteLocationEditor.loadingElevation')}
 		</p>
 	{:else if elevationStatus === 'unavailable'}
-		<p class="flex items-center gap-1 text-[11px] text-dbz-heavy">
+		<p class="flex items-center gap-1 text-lm-caption text-lm-late">
 			<span class="material-symbols-outlined text-[14px]">warning</span>
 			{$_('siteLocationEditor.elevationUnavailable')}
 		</p>
 	{/if}
 
-	<div class="flex justify-end gap-2 border-t border-outline-variant pt-3">
+	<div class="flex justify-end gap-2 border-t border-lm-border pt-3">
 		<button
-			class="rounded border border-outline-variant bg-surface-container-high px-3 py-1 text-on-surface transition-colors hover:border-primary-container"
+			class="rounded-lm-sm border border-lm-border bg-lm-surface-muted px-3 py-1 text-lm-text transition-colors hover:bg-lm-surface-muted"
 			onclick={oncancel}
 		>
 			{$_('siteLocationEditor.cancel')}
 		</button>
 		<button
-			class="flex items-center gap-1 rounded bg-primary-container px-3 py-1 text-on-primary-container transition-all hover:opacity-90 active:scale-95 disabled:opacity-50"
+			class="flex items-center gap-1 rounded-lm-sm bg-lm-primary px-3 py-1 text-lm-on-primary transition-all hover:opacity-90 active:scale-95 disabled:opacity-50"
 			disabled={!canSave}
 			onclick={save}
 		>

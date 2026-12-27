@@ -119,21 +119,21 @@
 
 <div class="flex h-full flex-col">
 	<div
-		class="flex flex-wrap items-center gap-2 border-b border-outline-variant bg-surface-container-high px-2 py-1.5"
+		class="flex flex-wrap items-center gap-2 border-b border-lm-border bg-lm-surface px-2 py-1.5"
 		style:display={isPanelHidden(win, 'tools') ? 'none' : null}
 	>
-		<span class="font-mono text-[10px] tracking-widest text-on-surface-variant uppercase"
+		<span class="text-lm-caption tracking-[0.6px] text-lm-text-muted uppercase"
 			>{$_('window.statsTitle')}</span
 		>
 		{#if sourceClosed}
-			<span class="rounded bg-dbz-heavy/20 px-2 py-0.5 font-mono text-[10px] text-dbz-heavy">
+			<span class="rounded-lm-sm bg-lm-late-soft px-2 py-0.5 text-lm-caption text-lm-late">
 				{$_('window.sourceClosed')}
 			</span>
 		{/if}
 		{#if payload.region}
 			<button
 				type="button"
-				class="flex h-7 items-center gap-1 rounded border border-outline-variant bg-surface-container-lowest px-2 font-mono text-[11px] text-on-surface-variant hover:border-primary-container hover:text-primary-container"
+				class="flex h-7 items-center gap-1 rounded-lm-sm border border-lm-border bg-lm-surface px-2 text-lm-caption text-lm-text-muted hover:bg-lm-surface-muted hover:text-lm-text"
 				onclick={() => (payload.region = null)}
 			>
 				<span class="material-symbols-outlined text-[14px]">restart_alt</span>
@@ -141,22 +141,20 @@
 			</button>
 		{/if}
 		<label
-			class="flex h-7 items-center gap-1 rounded border border-outline-variant bg-surface-container-lowest px-2"
+			class="flex h-7 items-center gap-1 rounded-lm-sm border border-lm-border bg-lm-surface-muted px-2"
 		>
-			<span class="font-mono text-[9px] text-on-surface-variant"
-				>{$_('analysisReport.threshold')}</span
-			>
+			<span class="text-lm-caption text-lm-text-muted">{$_('analysisReport.threshold')}</span>
 			<input
 				type="number"
 				step="1"
-				class="w-14 border-none bg-transparent p-0 font-mono text-[11px] text-primary-container focus:ring-0"
+				class="w-14 border-none bg-transparent p-0 text-lm-caption text-lm-text"
 				bind:value={payload.threshold}
 			/>
 		</label>
 		<WindowNotices {notices} />
 		<button
 			type="button"
-			class="ml-auto flex h-7 items-center gap-1 rounded border border-outline-variant bg-surface-container-lowest px-2 font-mono text-[11px] text-on-surface-variant hover:border-primary-container hover:text-primary-container disabled:opacity-40"
+			class="ml-auto flex h-7 items-center gap-1 rounded-lm-sm border border-lm-border bg-lm-surface px-2 text-lm-caption text-lm-text-muted hover:bg-lm-surface-muted hover:text-lm-text disabled:opacity-40"
 			disabled={!stats}
 			onclick={exportCsv}
 		>
@@ -165,7 +163,7 @@
 		</button>
 		<button
 			type="button"
-			class="flex h-7 items-center gap-1 rounded border border-outline-variant bg-surface-container-lowest px-2 font-mono text-[11px] text-on-surface-variant hover:border-primary-container hover:text-primary-container disabled:opacity-40"
+			class="flex h-7 items-center gap-1 rounded-lm-sm border border-lm-border bg-lm-surface px-2 text-lm-caption text-lm-text-muted hover:bg-lm-surface-muted hover:text-lm-text disabled:opacity-40"
 			disabled={!stats}
 			onclick={exportTxt}
 		>
@@ -174,20 +172,20 @@
 		</button>
 	</div>
 
-	<div class="flex min-h-0 flex-1 flex-col overflow-y-auto bg-surface-container-lowest p-3">
+	<div class="flex min-h-0 flex-1 flex-col overflow-y-auto bg-lm-canvas p-3">
 		{#if stats}
-			<table class="w-full font-mono text-[11px]">
+			<table class="w-full text-lm-caption">
 				<tbody>
 					{#each STAT_ROWS as row (row.key)}
-						<tr class="border-b border-outline-variant/30">
-							<td class="py-1 pr-3 text-on-surface-variant">{$_(row.key)}</td>
-							<td class="py-1 text-right text-on-surface">{row.get(stats)}</td>
+						<tr class="border-b border-lm-border">
+							<td class="py-1 pr-3 text-lm-text-muted">{$_(row.key)}</td>
+							<td class="py-1 text-right text-lm-text">{row.get(stats)}</td>
 						</tr>
 					{/each}
 				</tbody>
 			</table>
 		{:else}
-			<p class="px-4 text-center font-mono text-[10px] text-on-surface-variant">
+			<p class="px-4 text-center text-lm-caption text-lm-text-muted">
 				{$_('window.emptyStats')}
 			</p>
 		{/if}
